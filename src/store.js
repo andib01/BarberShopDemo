@@ -24,9 +24,11 @@ function normalize(data) {
     contact: { ...base.contact, ...(data.contact || {}) },
     social: { ...base.social, ...(data.social || {}) },
     booking: { ...base.booking, ...(data.booking || {}) },
+    reviewsMeta: { ...base.reviewsMeta, ...(data.reviewsMeta || {}) },
     services: Array.isArray(data.services) ? data.services : base.services,
     gallery: Array.isArray(data.gallery) ? data.gallery : base.gallery,
     hours: Array.isArray(data.hours) ? data.hours : base.hours,
+    reviews: Array.isArray(data.reviews) ? data.reviews : base.reviews,
     accent: data.accent || base.accent,
     heroImage: data.heroImage || base.heroImage
   }

@@ -12,6 +12,7 @@ const tabs = [
   { id: 'home', label: 'Početna', hint: 'Naziv, slogan i glavna fotografija' },
   { id: 'prices', label: 'Cenovnik', hint: 'Usluge, opisi i cene' },
   { id: 'photos', label: 'Fotografije', hint: 'Galerija i naslovna slika' },
+  { id: 'reviews', label: 'Recenzije', hint: 'Recenzije i Google link' },
   { id: 'contact', label: 'Kontakt', hint: 'Adresa, telefon i radno vreme' },
   { id: 'booking', label: 'Rezervacije', hint: 'Kako te ljudi zakažu' },
   { id: 'design', label: 'Izgled', hint: 'Boja sajta' }
@@ -265,6 +266,7 @@ function renderEditor() {
     home: editorHome,
     prices: editorPrices,
     photos: editorPhotos,
+    reviews: editorReviews,
     contact: editorContact,
     booking: editorBooking,
     design: editorDesign
@@ -656,6 +658,118 @@ function moveGallery(from, to) {
 function removePhoto(index) {
   if (!confirm('Obrisati ovu fotografiju iz galerije?')) return
   draft.gallery.splice(index, 1)
+  markDirty()
+  renderEditor()
+}
+
+// ---------------------------------------------------------------------------
+// Reviews
+// ---------------------------------------------------------------------------
+
+function editorReviews() {
+  const rows = draft.reviews.map((review, index) =>
+    h(
+      'div',
+      { class: 'price-edit-card' },
+      h(
+        'div',
+        { class: 'price-edit-top' },
+        h('span', { class: 'price-edit-index' }, String(index + 1).padStart(2, '0')),
+        h(
+          'div',
+          { class: 'reorder-group' },
+          h(
+            'button',
+            {
+              class: 'a-btn a-btn-icon',
+              type: 'button',
+              title: 'Pomeri gore',
+              'aria-label': 'Pomeri gore',
+              disabled: index === 0,
+              onclick: () => move(draft.reviews, index, index - 1)
+            },
+            '↑'
+          ),
+          h(
+            'button',
+            {
+              class: 'a-btn a-btn-icon',
+              type: 'button',
+              title: 'Pomeri dole',
+              'aria-label': 'Pomeri dole',
+              disabled: index === draft.reviews.length - 1,
+              onclick: () => move(draft.reviews, index, index + 1)
+            },
+            '↓'
+          ),
+          h(
+            'button',
+            {
+              class: 'a-btn a-btn-danger-ghost',
+              type: 'button',
+              onclick: () => removeReview(index)
+            },
+            'Obriši'
+          )
+        )
+      ),
+      textField('Ime', review.name, (v) => (review.name = v), {
+        placeholder: 'Ime klijenta'
+      }),
+      textArea('Tekst recenzije', review.text, (v) => (review.text = v), {
+        rows: 4,
+        placeholder: 'Tekst recenzije'
+      })
+    )
+  )
+
+  return h(
+    'div',
+    { class: 'a-stack' },
+    panel(
+      'Google recenzije',
+      'Ovi podaci se prikazuju uz listu recenzija na sajtu.',
+      textField('Link ka Google recenzijama', draft.reviewsMeta.url, (v) => (draft.reviewsMeta.url = v), {
+        placeholder: 'https://www.google.com/...'
+      }),
+      textField('Ocena na Google-u', draft.reviewsMeta.rating, (v) => (draft.reviewsMeta.rating = v), {
+        placeholder: 'npr. 5,0'
+      }),
+      textField('Broj recenzija', draft.reviewsMeta.count, (v) => (draft.reviewsMeta.count = v), {
+        placeholder: 'npr. 29'
+      })
+    ),
+    panel(
+      'Recenzije',
+      'Dodaj, obriši ili preuredi recenzije. Sve recenzije se prikazuju sa 5 zvezdica.',
+      h('div', { class: 'price-edit-list' }, ...rows),
+      draft.reviews.length ? null : h('p', { class: 'a-empty' }, 'Još nema recenzija. Dodaj prvu ispod.'),
+      h(
+        'button',
+        { class: 'a-btn a-btn-dashed', type: 'button', onclick: addReview },
+        '+ Dodaj recenziju'
+      )
+    )
+  )
+}
+
+function addReview() {
+  draft.reviews.push({
+    id: createId('r'),
+    name: '',
+    text: ''
+  })
+  markDirty()
+  renderEditor()
+  const cards = els.editor.querySelectorAll('.price-edit-card')
+  const last = cards[cards.length - 1]
+  last?.querySelector('input')?.focus()
+}
+
+function removeReview(index) {
+  const review = draft.reviews[index]
+  if (!confirm(`Obrisati recenziju „${review.name || 'bez imena'}”?`)) return
+  draft.reviews.splice(index, 1)
   markDirty()
   renderEditor()
 }

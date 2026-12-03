@@ -16,7 +16,9 @@ const icon = {
   clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
   instagram: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>`,
   facebook: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 3h-2.5A4.5 4.5 0 0 0 8 7.5V10H5v4h3v7h4v-7h3l1-4h-4V7.5a1.5 1.5 0 0 1 1.5-1.5H16V3z"/></svg>`,
-  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`
+  close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
+  chevronLeft: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M15 18l-6-6 6-6"/></svg>`,
+  chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`
 }
 
 function brandMark() {
@@ -34,9 +36,13 @@ export function renderSite(content, { preview = false } = {}) {
   document.body.classList.remove('modal-open')
   const keepScroll = preview ? window.scrollY : 0
   const app = document.getElementById('app')
+  if (typeof window.__reviewsCleanup === 'function') {
+    window.__reviewsCleanup()
+    window.__reviewsCleanup = null
+  }
   clear(app)
   document.title = content.salon.kicker
-    ? `${content.salon.name} — ${content.salon.kicker}`
+    ? `${content.salon.name} - ${content.salon.kicker}`
     : content.salon.name || 'Frizerski salon'
   const description = document.querySelector('meta[name="description"]')
   if (description) {
@@ -44,6 +50,7 @@ export function renderSite(content, { preview = false } = {}) {
   }
 
   const openBooking = () => openBookingModal()
+  const reviewsSection = renderReviews(content)
 
   app.append(
     renderHeader(content, openBooking),
@@ -53,6 +60,7 @@ export function renderSite(content, { preview = false } = {}) {
       renderHero(content, openBooking),
       renderPrices(content, openBooking),
       renderGallery(content),
+      reviewsSection,
       renderContact(content)
     ),
     renderFooter(content),
@@ -61,6 +69,7 @@ export function renderSite(content, { preview = false } = {}) {
   )
 
   setupBookingModal(content)
+  window.__reviewsCleanup = setupReviewsCarousel(reviewsSection)
   if (preview) {
     document.body.classList.add('is-preview')
     if (keepScroll) requestAnimationFrame(() => window.scrollTo(0, keepScroll))
@@ -76,6 +85,7 @@ function renderHeader(content, openBooking) {
   const links = [
     ['#cenovnik', 'Cenovnik'],
     ['#galerija', 'Galerija'],
+    ['#recenzije', 'Recenzije'],
     ['#kontakt', 'Kontakt']
   ]
   for (const [href, label] of links) nav.append(h('a', { href }, label))
@@ -238,6 +248,325 @@ function renderGallery(content) {
       grid
     )
   )
+}
+
+// ---------------------------------------------------------------------------
+// Reviews
+// ---------------------------------------------------------------------------
+
+function renderReviews(content) {
+  const meta = content.reviewsMeta || {}
+  const reviews = Array.isArray(content.reviews) ? content.reviews : []
+  const track = h('div', { class: 'reviews-track', 'data-reviews-track': true })
+
+  for (const review of reviews) {
+    const initial = Array.from(String(review.name || '').trim())[0] || '?'
+    track.append(
+      h(
+        'article',
+        { class: 'review-card', role: 'group', 'aria-roledescription': 'slide' },
+        h(
+          'div',
+          { class: 'review-top' },
+          h('span', { class: 'review-avatar', 'aria-hidden': 'true' }, initial),
+          h(
+            'div',
+            { class: 'review-person' },
+            h('strong', { class: 'review-name' }, review.name),
+            h('span', { class: 'review-source' }, 'Recenzija sa Google-a')
+          )
+        ),
+        h('span', { class: 'review-stars', 'aria-label': '5 od 5 zvezdica' }, '★★★★★'),
+        h('p', { class: 'review-text' }, review.text)
+      )
+    )
+  }
+
+  return h(
+    'section',
+    { class: 'section section-reviews', id: 'recenzije', 'data-reviews-carousel': true },
+    h(
+      'div',
+      { class: 'section-inner' },
+      h(
+        'div',
+        { class: 'section-head' },
+        h('p', { class: 'eyebrow' }, 'Recenzije'),
+        h('h2', {}, 'Šta kažu naši klijenti'),
+        h(
+          'p',
+          { class: 'review-summary' },
+          h('span', { class: 'review-stars', 'aria-hidden': 'true' }, '★★★★★'),
+          h(
+            'span',
+            { 'aria-label': `${meta.rating} od 5 zvezdica, ${meta.count} recenzija na Google-u` },
+            `${meta.rating} na Google-u · ${meta.count} recenzija`
+          )
+        )
+      ),
+      h(
+        'div',
+        { class: 'reviews-carousel' },
+        h(
+          'button',
+          {
+            class: 'reviews-arrow reviews-prev',
+            type: 'button',
+            'aria-label': 'Prethodna recenzija',
+            'data-reviews-prev': true
+          },
+          h('span', { html: icon.chevronLeft })
+        ),
+        h(
+          'div',
+          {
+            class: 'reviews-viewport',
+            role: 'region',
+            'aria-roledescription': 'carousel',
+            'aria-label': 'Recenzije klijenata'
+          },
+          track
+        ),
+        h(
+          'button',
+          {
+            class: 'reviews-arrow reviews-next',
+            type: 'button',
+            'aria-label': 'Sledeća recenzija',
+            'data-reviews-next': true
+          },
+          h('span', { html: icon.chevronRight })
+        )
+      ),
+      h('div', { class: 'reviews-dots', 'data-reviews-dots': true }),
+      h(
+        'div',
+        { class: 'reviews-cta' },
+        h(
+          'a',
+          {
+            class: 'btn btn-ghost',
+            href: safeUrl(meta.url) || '#',
+            target: '_blank',
+            rel: 'noopener noreferrer'
+          },
+          'Pogledaj sve recenzije na Google-u'
+        )
+      )
+    )
+  )
+}
+
+function setupReviewsCarousel(root) {
+  if (!root) return () => {}
+  const track = root.querySelector('[data-reviews-track]')
+  const prevBtn = root.querySelector('[data-reviews-prev]')
+  const nextBtn = root.querySelector('[data-reviews-next]')
+  const dotsWrap = root.querySelector('[data-reviews-dots]')
+  const viewport = root.querySelector('.reviews-viewport')
+  if (!track || !prevBtn || !nextBtn || !dotsWrap || !viewport) return () => {}
+
+  const slides = Array.from(track.children)
+  if (!slides.length) return () => {}
+
+  const mobileQuery = window.matchMedia('(max-width: 900px)')
+  const reducedQuery = window.matchMedia('(prefers-reduced-motion: reduce)')
+  let index = 0
+  let visible = mobileQuery.matches ? 1 : 3
+  let maxIndex = Math.max(0, slides.length - visible)
+  let timer = null
+  let hovered = false
+  let touching = false
+  let startX = 0
+  let currentX = 0
+
+  function stepSize() {
+    const gap = parseFloat(getComputedStyle(track).gap) || 0
+    return slides[0].getBoundingClientRect().width + gap
+  }
+
+  function syncDots() {
+    Array.from(dotsWrap.children).forEach((dot, dotIndex) => {
+      const active = dotIndex === index
+      dot.classList.toggle('is-active', active)
+      dot.setAttribute('aria-current', active ? 'true' : 'false')
+    })
+  }
+
+  function equalize() {
+    slides.forEach((slide) => {
+      slide.style.minHeight = ''
+    })
+    const shown = slides.slice(index, index + visible)
+    const tallest = shown.reduce((max, slide) => Math.max(max, slide.getBoundingClientRect().height), 0)
+    shown.forEach((slide) => {
+      slide.style.minHeight = `${tallest}px`
+    })
+  }
+
+  function apply() {
+    track.style.transition = reducedQuery.matches ? 'none' : ''
+    track.style.transform = `translateX(-${index * stepSize()}px)`
+    syncDots()
+    equalize()
+  }
+
+  function buildDots() {
+    clear(dotsWrap)
+    for (let dotIndex = 0; dotIndex <= maxIndex; dotIndex += 1) {
+      dotsWrap.append(
+        h(
+          'button',
+          {
+            class: `reviews-dot${dotIndex === index ? ' is-active' : ''}`,
+            type: 'button',
+            'aria-label': `Recenzija ${dotIndex + 1}`,
+            onclick: () => {
+              goTo(dotIndex)
+              resume()
+            }
+          }
+        )
+      )
+    }
+  }
+
+  function goTo(nextIndex) {
+    index = Math.max(0, Math.min(nextIndex, maxIndex))
+    apply()
+  }
+
+  function next() {
+    index = index >= maxIndex ? 0 : index + 1
+    apply()
+  }
+
+  function prev() {
+    index = index <= 0 ? maxIndex : index - 1
+    apply()
+  }
+
+  function stop() {
+    if (timer) clearInterval(timer)
+    timer = null
+  }
+
+  function start() {
+    stop()
+    if (reducedQuery.matches || hovered || touching) return
+    timer = setInterval(() => {
+      next()
+    }, 6000)
+  }
+
+  function resume() {
+    start()
+  }
+
+  function recompute() {
+    visible = mobileQuery.matches ? 1 : 3
+    maxIndex = Math.max(0, slides.length - visible)
+    index = Math.min(index, maxIndex)
+    buildDots()
+    apply()
+  }
+
+  function onResize() {
+    recompute()
+  }
+
+  function onMouseEnter() {
+    hovered = true
+    stop()
+  }
+
+  function onMouseLeave() {
+    hovered = false
+    resume()
+  }
+
+  function onTouchStart(event) {
+    touching = true
+    startX = event.touches[0].clientX
+    currentX = startX
+    stop()
+  }
+
+  function onTouchMove(event) {
+    currentX = event.touches[0].clientX
+  }
+
+  function onTouchEnd() {
+    touching = false
+    const delta = startX - currentX
+    if (Math.abs(delta) > 40) {
+      if (delta > 0) next()
+      else prev()
+    }
+    resume()
+  }
+
+  function onKeyDown(event) {
+    if (event.key === 'ArrowLeft') {
+      event.preventDefault()
+      prev()
+      resume()
+    } else if (event.key === 'ArrowRight') {
+      event.preventDefault()
+      next()
+      resume()
+    }
+  }
+
+  function onReducedChange() {
+    if (reducedQuery.matches) stop()
+    else resume()
+  }
+
+  function onPrevClick() {
+    prev()
+    resume()
+  }
+
+  function onNextClick() {
+    next()
+    resume()
+  }
+
+  prevBtn.addEventListener('click', onPrevClick)
+  nextBtn.addEventListener('click', onNextClick)
+  root.addEventListener('mouseenter', onMouseEnter)
+  root.addEventListener('mouseleave', onMouseLeave)
+  viewport.addEventListener('touchstart', onTouchStart, { passive: true })
+  viewport.addEventListener('touchmove', onTouchMove, { passive: true })
+  viewport.addEventListener('touchend', onTouchEnd, { passive: true })
+  viewport.addEventListener('touchcancel', onTouchEnd, { passive: true })
+  root.addEventListener('keydown', onKeyDown)
+  window.addEventListener('resize', onResize)
+  if (typeof reducedQuery.addEventListener === 'function') {
+    reducedQuery.addEventListener('change', onReducedChange)
+  }
+
+  buildDots()
+  apply()
+  start()
+
+  return () => {
+    stop()
+    prevBtn.removeEventListener('click', onPrevClick)
+    nextBtn.removeEventListener('click', onNextClick)
+    root.removeEventListener('mouseenter', onMouseEnter)
+    root.removeEventListener('mouseleave', onMouseLeave)
+    viewport.removeEventListener('touchstart', onTouchStart)
+    viewport.removeEventListener('touchmove', onTouchMove)
+    viewport.removeEventListener('touchend', onTouchEnd)
+    viewport.removeEventListener('touchcancel', onTouchEnd)
+    root.removeEventListener('keydown', onKeyDown)
+    window.removeEventListener('resize', onResize)
+    if (typeof reducedQuery.removeEventListener === 'function') {
+      reducedQuery.removeEventListener('change', onReducedChange)
+    }
+  }
 }
 
 // ---------------------------------------------------------------------------

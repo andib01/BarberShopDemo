@@ -78,6 +78,73 @@ export const seed = {
     { id: 'h6', day: 'Subota', time: '09:00 – 14:00' },
     { id: 'h7', day: 'Nedelja', time: 'Zatvoreno' }
   ],
+  reviewsMeta: {
+    url: 'https://www.google.com/maps/search/?api=1&query=Flash+Cut+Njego%C5%A1eva+13+Pan%C4%8Devo',
+    rating: '5,0',
+    count: '29'
+  },
+  reviews: [
+    {
+      id: 'r1',
+      name: 'Milan Kolarski',
+      text: 'Exceptional service! Very pleased with the owner 🙌'
+    },
+    {
+      id: 'r2',
+      name: 'Ђорђе Ђорђевић',
+      text: 'Sjajno iskustvo! Odlično šiša žena. Sve preporuke!'
+    },
+    {
+      id: 'r3',
+      name: 'Stasia',
+      text: 'Sve pohvale za salon. Veoma zadovoljna mušterija je izašla sa velikim osmehom na licu - frizura je ispala baš kako je ona zamislila. Preporuka svima koji traže profesionalnog frizera'
+    },
+    {
+      id: 'r4',
+      name: 'Marija Rakić-Lovrić',
+      text: 'Odlican i brz dogovor, veoma profesionalna žena, salon odlično opremljen, atmosfera prijatna i opuštena, usluga brza, prezadovoljna sam, cena odlična.'
+    },
+    {
+      id: 'r5',
+      name: 'Mirko Mirkovski',
+      text: 'Jako profesionalno šišanje. Već dvadeset godina svaki put izađem zadovoljan iz salona, moj sin nastavio istu tradiciju 😀'
+    },
+    {
+      id: 'r6',
+      name: 'Sasa Đurić',
+      text: 'Odličan salon, svaka preporuka 👍🏻'
+    },
+    {
+      id: 'r7',
+      name: 'Tatjana Duric',
+      text: 'Odlična frizerka, vrhunska frizura!'
+    },
+    {
+      id: 'r8',
+      name: 'Zivoslav Miloradovic',
+      text: 'Preporučujem!'
+    },
+    {
+      id: 'r9',
+      name: 'Vlado Tomanicki',
+      text: 'Sve tople preporuke.!!!'
+    },
+    {
+      id: 'r10',
+      name: 'Aleksandar Milojkovic',
+      text: 'Saška carica!!'
+    },
+    {
+      id: 'r11',
+      name: 'zoran aleksic',
+      text: 'Saška genije'
+    },
+    {
+      id: 'r12',
+      name: 'Saša Gavrilov',
+      text: 'Preporučujem'
+    }
+  ],
   social: {
     instagram: 'https://www.instagram.com/',
     facebook: 'https://www.facebook.com/'
