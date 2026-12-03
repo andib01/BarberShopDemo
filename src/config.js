@@ -20,7 +20,7 @@ export const config = {
   supabaseTable: env.VITE_SUPABASE_TABLE || 'site_content',
   supabaseBucket: env.VITE_SUPABASE_BUCKET || 'photos',
 
-  storageKey: 'frizerski-salon-content-v1'
+  storageKey: 'flash-cut-content-v1'
 }
 
 export const useSupabase = Boolean(config.supabaseUrl && config.supabaseKey)

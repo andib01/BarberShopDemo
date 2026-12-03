@@ -359,10 +359,6 @@ function editorHome() {
       }),
       textField('Slogan', draft.salon.tagline, (v) => (draft.salon.tagline = v), {
         hint: 'Jedna rečenica koja opisuje salon.'
-      }),
-      textArea('Tekst o salonu', draft.salon.about, (v) => (draft.salon.about = v), {
-        rows: 5,
-        hint: 'Kratak tekst u delu „O salone”. Piši kao da razgovaraš sa mušterijom.'
       })
     ),
     panel(
@@ -727,13 +723,13 @@ function editorContact() {
       textField('Adresa', draft.contact.address, (v) => (draft.contact.address = v), {
         placeholder: 'Ulica i broj, grad'
       }),
-      textField('Telefon', draft.contact.phone, (v) => (draft.contact.phone = v), {
+      textField('Fiksni telefon', draft.contact.fiksni, (v) => (draft.contact.fiksni = v), {
         type: 'tel',
-        placeholder: '060 123 4567'
+        placeholder: 'npr. 013 343 533'
       }),
-      textField('Email', draft.contact.email, (v) => (draft.contact.email = v), {
-        type: 'email',
-        placeholder: 'kontakt@salon.rs'
+      textField('Mobilni telefon', draft.contact.mobilni, (v) => (draft.contact.mobilni = v), {
+        type: 'tel',
+        placeholder: 'npr. 064 427 54 49'
       }),
       textField('Link za mapu', draft.contact.mapUrl, (v) => (draft.contact.mapUrl = v), {
         hint: 'Ostavi prazno ako ne želiš dugme „Otvori u Google mapama”.'
@@ -831,15 +827,15 @@ function editorBooking() {
       'Možeš koristiti isti broj za sve. Ako se razlikuju, upiši svaki posebno.',
       textField('Telefon', draft.booking.phone, (v) => (draft.booking.phone = v), {
         type: 'tel',
-        placeholder: '060 123 4567'
+        placeholder: 'npr. 064 427 54 49'
       }),
       textField('Viber broj', draft.booking.viber, (v) => (draft.booking.viber = v), {
         type: 'tel',
-        placeholder: '060 123 4567'
+        placeholder: 'npr. 064 427 54 49'
       }),
       textField('WhatsApp broj', draft.booking.whatsapp, (v) => (draft.booking.whatsapp = v), {
         type: 'tel',
-        placeholder: '060 123 4567'
+        placeholder: 'npr. 064 427 54 49'
       }),
       h(
         'button',

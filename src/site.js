@@ -4,6 +4,9 @@
 import { h, clear, formatPrice, phoneToIntl, phoneToWa, safeUrl, todayISO } from './util.js'
 import { applyAccent } from './accents.js'
 
+const logoModules = import.meta.glob('../logo.png', { eager: true, query: '?url', import: 'default' })
+const logoUrl = logoModules['../logo.png']
+
 const icon = {
   scissors: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>`,
   phone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 4.2 2 2 0 0 1 4.08 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
@@ -16,16 +19,28 @@ const icon = {
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`
 }
 
+function brandMark() {
+  const mark = h('span', { class: 'brand-mark' })
+  if (logoUrl) {
+    mark.append(h('img', { class: 'brand-logo', src: logoUrl, alt: '' }))
+  } else {
+    mark.append(h('span', { html: icon.scissors }))
+  }
+  return mark
+}
+
 export function renderSite(content, { preview = false } = {}) {
   applyAccent(content.accent)
   document.body.classList.remove('modal-open')
   const keepScroll = preview ? window.scrollY : 0
   const app = document.getElementById('app')
   clear(app)
-  document.title = content.salon.name || 'Frizerski salon'
+  document.title = content.salon.kicker
+    ? `${content.salon.name} — ${content.salon.kicker}`
+    : content.salon.name || 'Frizerski salon'
   const description = document.querySelector('meta[name="description"]')
   if (description) {
-    description.content = `${content.salon.tagline} ${content.contact.address} · ${content.contact.phone}`
+    description.content = `${content.salon.tagline} ${content.contact.address} · ${content.contact.mobilni}`
   }
 
   const openBooking = () => openBookingModal()
@@ -37,7 +52,6 @@ export function renderSite(content, { preview = false } = {}) {
       {},
       renderHero(content, openBooking),
       renderPrices(content, openBooking),
-      renderAbout(content),
       renderGallery(content),
       renderContact(content)
     ),
@@ -75,8 +89,8 @@ function renderHeader(content, openBooking) {
       { class: 'header-inner' },
       h(
         'a',
-        { class: 'brand', href: '#top', 'aria-label': content.salon.name },
-        h('span', { class: 'brand-mark' }, h('span', { html: icon.scissors })),
+        { class: 'brand', href: '#top', 'aria-label': `${content.salon.name} — ${content.salon.kicker}` },
+        brandMark(),
         h('span', { class: 'brand-name' }, content.salon.name)
       ),
       nav,
@@ -111,6 +125,7 @@ function renderHero(content, openBooking) {
     h(
       'div',
       { class: 'hero-inner' },
+      logoUrl ? h('img', { class: 'hero-logo', src: logoUrl, alt: '', decoding: 'async' }) : null,
       h('p', { class: 'eyebrow' }, content.salon.kicker),
       h('h1', { class: 'hero-title' }, content.salon.name),
       h('p', { class: 'hero-tagline' }, content.salon.tagline),
@@ -126,9 +141,9 @@ function renderHero(content, openBooking) {
         h('span', { class: 'hero-meta-item' }, h('span', { html: icon.pin }), content.contact.address),
         h(
           'a',
-          { class: 'hero-meta-item', href: `tel:${phoneToIntl(content.contact.phone)}` },
+          { class: 'hero-meta-item', href: `tel:${phoneToIntl(content.contact.mobilni)}` },
           h('span', { html: icon.phone }),
-          content.contact.phone
+          content.contact.mobilni
         )
       )
     )
@@ -187,28 +202,6 @@ function renderPrices(content, openBooking) {
 }
 
 // ---------------------------------------------------------------------------
-// About
-// ---------------------------------------------------------------------------
-
-function renderAbout(content) {
-  return h(
-    'section',
-    { class: 'section section-about', id: 'o-nama' },
-    h(
-      'div',
-      { class: 'section-inner about-inner' },
-      h('p', { class: 'eyebrow' }, 'O salone'),
-      h('p', { class: 'about-text' }, content.salon.about),
-      h(
-        'div',
-        { class: 'about-mark', 'aria-hidden': 'true' },
-        h('span', { html: icon.scissors })
-      )
-    )
-  )
-}
-
-// ---------------------------------------------------------------------------
 // Gallery
 // ---------------------------------------------------------------------------
 
@@ -253,8 +246,10 @@ function renderGallery(content) {
 
 function renderContact(content) {
   const { contact, hours } = content
-  const phoneIntl = phoneToIntl(contact.phone)
+  const fixedIntl = phoneToIntl(contact.fiksni)
+  const mobileIntl = phoneToIntl(contact.mobilni)
   const mapEmbed = `https://www.google.com/maps?q=${encodeURIComponent(contact.address)}&output=embed`
+  const today = ['Nedelja', 'Ponedeljak', 'Utorak', 'Sreda', 'Četvrtak', 'Petak', 'Subota'][new Date().getDay()]
 
   const info = h(
     'div',
@@ -276,8 +271,8 @@ function renderContact(content) {
       'div',
       { class: 'info-block' },
       h('p', { class: 'info-label' }, 'Kontakt'),
-      h('a', { class: 'info-big', href: `tel:${phoneIntl}` }, contact.phone),
-      contact.email ? h('a', { class: 'text-link', href: `mailto:${contact.email}` }, contact.email) : null
+      h('a', { class: 'info-big', href: `tel:${fixedIntl}` }, h('span', { class: 'info-phone-label' }, 'Fiksni: '), contact.fiksni),
+      h('a', { class: 'info-big', href: `tel:${mobileIntl}` }, h('span', { class: 'info-phone-label' }, 'Mobilni: '), contact.mobilni)
     ),
     h(
       'div',
@@ -287,7 +282,12 @@ function renderContact(content) {
         'ul',
         { class: 'hours-list' },
         ...hours.map((row) =>
-          h('li', {}, h('span', {}, row.day), h('strong', {}, row.time))
+          h(
+            'li',
+            { class: String(row.day).trim().toLowerCase() === today.toLowerCase() ? 'is-today' : null },
+            h('span', {}, row.day),
+            h('strong', {}, row.time)
+          )
         )
       )
     )
@@ -361,7 +361,7 @@ function renderFooter(content) {
       h(
         'div',
         { class: 'footer-brand' },
-        h('span', { class: 'brand-mark' }, h('span', { html: icon.scissors })),
+        brandMark(),
         h('div', {}, h('strong', {}, content.salon.name), h('span', {}, content.contact.address))
       ),
       socials,
@@ -389,7 +389,7 @@ function renderMobileCta(openBooking) {
 
 function bookingChannels(content) {
   const { booking, contact } = content
-  const phone = booking.phone || contact.phone
+  const phone = booking.phone || contact.mobilni
   const viber = booking.viber || phone
   const whatsapp = booking.whatsapp || phone
   return {

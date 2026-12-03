@@ -11,7 +11,7 @@
   --ink-dark: #181714;
   --muted: #a49d92;
   --line: rgba(244, 239, 231, 0.14);
-  --accent: #c9a24b;
+  --accent: #b8894a;
   --accent-ink: #151410;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Oswald', 'Inter', system-ui, sans-serif;
@@ -226,6 +226,13 @@ ul {
   height: 19px;
 }
 
+.brand-logo {
+  display: block;
+  width: 100%;
+  height: 100%;
+  object-fit: contain;
+}
+
 .brand-name {
   font-family: var(--font-display);
   font-size: 15px;
@@ -324,6 +331,13 @@ ul {
   width: 100%;
   max-width: 1280px;
   margin: 0 auto;
+}
+
+.hero-logo {
+  display: block;
+  width: auto;
+  height: clamp(48px, 6vw, 78px);
+  margin-bottom: 20px;
 }
 
 .hero-title {
@@ -506,46 +520,6 @@ a.hero-meta-item:hover {
   color: var(--muted);
 }
 
-/* About */
-
-.section-about {
-  border-top: 1px solid var(--line);
-  border-bottom: 1px solid var(--line);
-}
-
-.about-inner {
-  display: grid;
-  grid-template-columns: 1fr auto;
-  gap: 40px;
-  align-items: center;
-}
-
-.about-text {
-  max-width: 24ch;
-  margin-top: 22px;
-  font-family: var(--font-display);
-  font-size: clamp(25px, 3.2vw, 42px);
-  font-weight: 400;
-  line-height: 1.3;
-  text-wrap: pretty;
-}
-
-.about-mark {
-  display: grid;
-  place-items: center;
-  width: 120px;
-  height: 120px;
-  border: 1px solid var(--line);
-  border-radius: 50%;
-  color: var(--accent);
-  transform: rotate(-8deg);
-}
-
-.about-mark span {
-  width: 44px;
-  height: 44px;
-}
-
 /* Gallery */
 
 .section-gallery {
@@ -631,6 +605,13 @@ a.info-big:hover {
   color: var(--accent);
 }
 
+.info-phone-label {
+  color: var(--muted);
+  font-size: 0.72em;
+  font-weight: 500;
+  letter-spacing: 0.04em;
+}
+
 .text-link {
   display: inline-block;
   margin-top: 2px;
@@ -662,6 +643,15 @@ a.info-big:hover {
   font-weight: 500;
   color: var(--ink);
   white-space: nowrap;
+}
+
+.hours-list li.is-today {
+  border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent);
+}
+
+.hours-list li.is-today span,
+.hours-list li.is-today strong {
+  color: var(--accent);
 }
 
 .map-wrap {
@@ -1028,14 +1018,6 @@ a.info-big:hover {
 
   .map-wrap {
     min-height: 320px;
-  }
-
-  .about-inner {
-    grid-template-columns: 1fr;
-  }
-
-  .about-mark {
-    display: none;
   }
 
   .footer-inner {

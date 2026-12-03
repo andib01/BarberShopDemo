@@ -45,8 +45,7 @@ function updateSchema(content) {
     name: content.salon.name,
     description: content.salon.tagline,
     image: new URL(content.heroImage, window.location.href).href,
-    telephone: content.contact.phone,
-    email: content.contact.email || undefined,
+    telephone: content.contact.mobilni,
     address: {
       '@type': 'PostalAddress',
       streetAddress: content.contact.address,

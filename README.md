@@ -197,8 +197,8 @@ won't break saved data.
 
 ## 7. Placeholders to replace before launch
 
-- Salon name: **Frizerski salon [Ime]**.
-- Tagline, about text, address, phone, email, maps link, social profiles.
+- Salon name: **Flash Cut**.
+- Tagline, address, phone numbers, maps link, social profiles.
 - Prices (RSD), service names/descriptions, working hours.
 - Photos: the bundled images are Unsplash placeholders; replace with the
   salon's own photos via the admin.
