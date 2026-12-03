@@ -89,7 +89,7 @@ function renderHeader(content, openBooking) {
     ['#kontakt', 'Kontakt']
   ]
   for (const [href, label] of links) nav.append(h('a', { href }, label))
-  nav.append(h('a', { href: '/admin.html', class: 'nav-admin' }, 'Admin'))
+  nav.append(h('a', { href: './admin.html', class: 'nav-admin' }, 'Admin'))
 
   return h(
     'header',
@@ -698,7 +698,7 @@ function renderFooter(content) {
         'div',
         { class: 'footer-meta' },
         h('span', {}, `© ${new Date().getFullYear()} ${content.salon.name}`),
-        h('a', { class: 'footer-admin', href: '/admin.html' }, 'ADMIN')
+        h('a', { class: 'footer-admin', href: './admin.html' }, 'ADMIN')
       )
     )
   )

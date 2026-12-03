@@ -11,7 +11,7 @@ export const seed = {
     tagline: 'Vaš stil, naš potpis.'
   },
   accent: 'gold',
-  heroImage: '/images/hero.webp',
+  heroImage: './images/hero.webp',
   services: [
     {
       id: 's1',
@@ -57,11 +57,11 @@ export const seed = {
     }
   ],
   gallery: [
-    { id: 'p1', src: '/images/gallery-1.webp', alt: 'Šišanje kod frizera' },
-    { id: 'p2', src: '/images/gallery-2.webp', alt: 'Detalj iz salona' },
-    { id: 'p3', src: '/images/gallery-3.webp', alt: 'Uređivanje brade' },
-    { id: 'p4', src: '/images/gallery-4.webp', alt: 'Brijački alat' },
-    { id: 'p5', src: '/images/gallery-5.webp', alt: 'Frizerska stolica' }
+    { id: 'p1', src: './images/gallery-1.webp', alt: 'Šišanje kod frizera' },
+    { id: 'p2', src: './images/gallery-2.webp', alt: 'Detalj iz salona' },
+    { id: 'p3', src: './images/gallery-3.webp', alt: 'Uređivanje brade' },
+    { id: 'p4', src: './images/gallery-4.webp', alt: 'Brijački alat' },
+    { id: 'p5', src: './images/gallery-5.webp', alt: 'Frizerska stolica' }
   ],
   contact: {
     address: 'Njegoševa 13, Pančevo 26000',
