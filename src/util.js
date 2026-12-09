@@ -1,6 +1,3 @@
-// Small DOM + formatting helpers shared by the public site and the admin area.
-
-/** Create an element: h('div', { class: 'x' }, 'text', otherNode) */
 export function h(tag, props = {}, ...children) {
   const el = document.createElement(tag)
   for (const [key, value] of Object.entries(props || {})) {
@@ -13,7 +10,7 @@ export function h(tag, props = {}, ...children) {
     } else if (key === 'style' && typeof value === 'object') {
       Object.assign(el.style, value)
     } else if (key === 'html') {
-      el.innerHTML = value // only used with trusted, local SVG icons
+      el.innerHTML = value
     } else if (value === true) {
       el.setAttribute(key, '')
     } else {
@@ -47,14 +44,12 @@ export function createId(prefix = 'id') {
   return `${prefix}-${rand}`
 }
 
-/** Display a stored price string with the currency appended. */
 export function formatPrice(price) {
   const text = String(price ?? '').trim()
   if (!text) return ''
-  return /rsd|дин/i.test(text) ? text : `${text} RSD`
+  return /^[\d\s.,]+$/.test(text) ? `${text} RSD` : text
 }
 
-/** Turn a local Serbian number into an international one for links. */
 export function phoneToIntl(phone) {
   const digits = String(phone || '').replace(/[^\d+]/g, '')
   if (!digits) return ''
@@ -65,22 +60,18 @@ export function phoneToIntl(phone) {
   return `+${digits}`
 }
 
-export function phoneToWa(phone) {
-  return phoneToIntl(phone).replace(/\D/g, '')
-}
-
-/** Only allow harmless URL schemes in href attributes. */
 export function safeUrl(url) {
   const value = String(url || '').trim()
   if (!value) return ''
-  if (/^(https?:|mailto:|tel:|viber:|sms:)/i.test(value)) return value
+  if (/^(https?:|mailto:|tel:|viber:|sms:|blob:)/i.test(value)) return value
   if (/^data:image\//i.test(value)) return value
-  if (value.startsWith('/') || value.startsWith('./')) return value
+  if (!/^[a-z][a-z0-9+.-]*:/i.test(value) && !value.startsWith('//')) return value
   return '#'
 }
 
-export function isDirty(a, b) {
-  return JSON.stringify(a) !== JSON.stringify(b)
+export function isWebUrl(url) {
+  const value = String(url || '').trim()
+  return !value || /^https?:\/\/[^\s]+$/i.test(value)
 }
 
 export function debounce(fn, wait = 120) {
@@ -89,11 +80,4 @@ export function debounce(fn, wait = 120) {
     clearTimeout(t)
     t = setTimeout(() => fn(...args), wait)
   }
-}
-
-export function todayISO() {
-  const d = new Date()
-  const m = String(d.getMonth() + 1).padStart(2, '0')
-  const day = String(d.getDate()).padStart(2, '0')
-  return `${d.getFullYear()}-${m}-${day}`
 }

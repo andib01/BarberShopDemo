@@ -6,19 +6,25 @@
     <meta name="theme-color" content="#111110" />
     <meta
       name="description"
-      content="Flash Cut — Frizerski salon. Vaš stil, naš potpis. Njegoševa 13, Pančevo. Zakažite termin telefonom."
+      content="Flash Cut — Muški frizerski salon u Pančevu, Njegoševa 13. Šišanje, brada, brijanje, feniranje. Zakažite termin pozivom: 064 427 54 49."
     />
-    <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
-    <link rel="preconnect" href="https://fonts.googleapis.com" />
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
-    <link
-      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600&family=Oswald:wght@400;500;600&display=swap"
-      rel="stylesheet"
-    />
-    <title>Flash Cut — Frizerski salon</title>
+    <link rel="icon" type="image/svg+xml" href="favicon.svg" />
+    <link rel="stylesheet" href="fonts/fonts.css" />
+    <link rel="stylesheet" href="src/style.css" />
+    <title>Flash Cut - Muški Frizerski salon</title>
   </head>
   <body>
-    <div id="app"></div>
-    <script type="module" src="./src/main.js"></script>
+    <div id="app">
+      <div class="static-fallback">
+        <img src="images/logo.webp" alt="" width="96" height="96" />
+        <h1>Flash Cut</h1>
+        <p>Muški frizerski salon · Njegoševa 13, Pančevo</p>
+        <p>
+          <a class="btn btn-primary" href="tel:+381644275449">Pozovi: 064 427 54 49</a>
+        </p>
+        <p><a href="tel:+38113343533">Fiksni: 013 343 533</a></p>
+      </div>
+    </div>
+    <script type="module" src="src/main.js"></script>
   </body>
 </html>

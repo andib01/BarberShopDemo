@@ -1,9 +1,3 @@
-// ---------------------------------------------------------------------------
-// All visitor-facing content lives here as the initial/default data.
-// The owner edits a copy of this through the admin panel. Nothing in the site
-// markup is hard-coded — every text, price, photo and link comes from this shape.
-// ---------------------------------------------------------------------------
-
 export const seed = {
   salon: {
     name: 'Flash Cut',
@@ -11,7 +5,7 @@ export const seed = {
     tagline: 'Vaš stil, naš potpis.'
   },
   accent: 'gold',
-  heroImage: './images/hero.webp',
+  heroImage: 'images/hero.webp',
   services: [
     {
       id: 's1',
@@ -57,11 +51,11 @@ export const seed = {
     }
   ],
   gallery: [
-    { id: 'p1', src: './images/gallery-1.webp', alt: 'Šišanje kod frizera' },
-    { id: 'p2', src: './images/gallery-2.webp', alt: 'Detalj iz salona' },
-    { id: 'p3', src: './images/gallery-3.webp', alt: 'Uređivanje brade' },
-    { id: 'p4', src: './images/gallery-4.webp', alt: 'Brijački alat' },
-    { id: 'p5', src: './images/gallery-5.webp', alt: 'Frizerska stolica' }
+    { id: 'p1', src: 'images/gallery-1.webp', alt: 'Šišanje kod frizera' },
+    { id: 'p2', src: 'images/gallery-2.webp', alt: 'Detalj iz salona' },
+    { id: 'p3', src: 'images/gallery-3.webp', alt: 'Uređivanje brade' },
+    { id: 'p4', src: 'images/gallery-4.webp', alt: 'Brijački alat' },
+    { id: 'p5', src: 'images/gallery-5.webp', alt: 'Frizerska stolica' }
   ],
   contact: {
     address: 'Njegoševa 13, Pančevo 26000',
@@ -146,14 +140,11 @@ export const seed = {
     }
   ],
   social: {
-    instagram: 'https://www.instagram.com/',
-    facebook: 'https://www.facebook.com/'
+    instagram: '',
+    facebook: ''
   },
   booking: {
-    method: 'phone',
     phone: '064 427 54 49',
-    viber: '064 427 54 49',
-    whatsapp: '064 427 54 49',
-    note: 'Odgovaramo u toku dana. Za termin istog dana najbrže je da nas pozoveš.'
+    note: 'Pozovi nas i dogovorićemo termin koji ti odgovara.'
   }
 }

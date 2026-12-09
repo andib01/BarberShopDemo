@@ -1,162 +1,103 @@
-// ---------------------------------------------------------------------------
-// Content storage.
-//
-// • Demo / local: localStorage, seeded from src/seed.js.
-// • Production:    one row in Supabase (`site_content`) + a public Storage
-//                  bucket for photos. Enabled automatically by .env variables.
-//
-// The rest of the app only talks to loadContent(), saveContent(), uploadImage().
-// ---------------------------------------------------------------------------
-
 import { seed } from './seed.js'
-import { config, useSupabase } from './config.js'
-import { clone } from './util.js'
-import { fileToDataUrl } from './images.js'
+import { config } from './config.js'
+import { clone, createId } from './util.js'
 
-/** Fill in any missing fields (also makes future data additions painless). */
-function normalize(data) {
+const str = (value) => (value === null || value === undefined ? '' : String(value))
+const obj = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
+
+function list(value, fallback, mapItem) {
+  if (!Array.isArray(value)) return clone(fallback)
+  return value.filter((item) => item && typeof item === 'object').map(mapItem)
+}
+
+export function normalize(data) {
   const base = clone(seed)
-  if (!data || typeof data !== 'object') return base
+  const d = obj(data)
+  const booking = obj(d.booking)
   return {
-    ...base,
-    ...data,
-    salon: { ...base.salon, ...(data.salon || {}) },
-    contact: { ...base.contact, ...(data.contact || {}) },
-    social: { ...base.social, ...(data.social || {}) },
-    booking: { ...base.booking, ...(data.booking || {}) },
-    reviewsMeta: { ...base.reviewsMeta, ...(data.reviewsMeta || {}) },
-    services: Array.isArray(data.services) ? data.services : base.services,
-    gallery: Array.isArray(data.gallery) ? data.gallery : base.gallery,
-    hours: Array.isArray(data.hours) ? data.hours : base.hours,
-    reviews: Array.isArray(data.reviews) ? data.reviews : base.reviews,
-    accent: data.accent || base.accent,
-    heroImage: data.heroImage || base.heroImage
-  }
-}
-
-// ---------------------------------------------------------------------------
-// Supabase REST helpers (no SDK needed, works on any static host)
-// ---------------------------------------------------------------------------
-
-function sbHeaders(extra = {}) {
-  return {
-    apikey: config.supabaseKey,
-    Authorization: `Bearer ${config.supabaseKey}`,
-    ...extra
-  }
-}
-
-async function supabaseLoad() {
-  const url = `${config.supabaseUrl}/rest/v1/${config.supabaseTable}?id=eq.1&select=data`
-  const res = await fetch(url, { headers: sbHeaders() })
-  if (!res.ok) throw new Error(`Supabase read failed (${res.status})`)
-  const rows = await res.json()
-  if (!Array.isArray(rows) || rows.length === 0) return clone(seed)
-  return normalize(rows[0].data)
-}
-
-async function supabaseSave(content) {
-  const url = `${config.supabaseUrl}/rest/v1/${config.supabaseTable}`
-  const res = await fetch(url, {
-    method: 'POST',
-    headers: sbHeaders({
-      'Content-Type': 'application/json',
-      Prefer: 'resolution=merge-duplicates,return=minimal'
-    }),
-    body: JSON.stringify({ id: 1, data: content, updated_at: new Date().toISOString() })
-  })
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    throw new Error(`Supabase save failed (${res.status}). ${detail}`)
-  }
-}
-
-async function supabaseUpload(file) {
-  const ext = (file.name.split('.').pop() || 'webp').toLowerCase()
-  const path = `${Date.now()}-${Math.random().toString(36).slice(2, 8)}.${ext}`
-  const res = await fetch(
-    `${config.supabaseUrl}/storage/v1/object/${config.supabaseBucket}/${path}`,
-    {
-      method: 'POST',
-      headers: sbHeaders({
-        'Content-Type': file.type || 'image/webp',
-        'x-upsert': 'true'
-      }),
-      body: file
+    salon: { ...base.salon, ...obj(d.salon) },
+    accent: str(d.accent) || base.accent,
+    heroImage: str(d.heroImage) || base.heroImage,
+    services: list(d.services, base.services, (s) => ({
+      id: str(s.id) || createId('s'),
+      name: str(s.name),
+      description: str(s.description),
+      price: str(s.price)
+    })),
+    gallery: list(d.gallery, base.gallery, (p) => ({
+      id: str(p.id) || createId('p'),
+      src: str(p.src),
+      alt: str(p.alt)
+    })).filter((p) => p.src),
+    contact: { ...base.contact, ...obj(d.contact) },
+    hours: list(d.hours, base.hours, (r) => ({
+      id: str(r.id) || createId('h'),
+      day: str(r.day),
+      time: str(r.time)
+    })),
+    reviewsMeta: { ...base.reviewsMeta, ...obj(d.reviewsMeta) },
+    reviews: list(d.reviews, base.reviews, (r) => ({
+      id: str(r.id) || createId('r'),
+      name: str(r.name),
+      text: str(r.text)
+    })),
+    social: { ...base.social, ...obj(d.social) },
+    booking: {
+      phone: 'phone' in booking ? str(booking.phone) : base.booking.phone,
+      note: 'note' in booking ? str(booking.note) : base.booking.note
     }
-  )
-  if (!res.ok) {
-    const detail = await res.text().catch(() => '')
-    throw new Error(`Upload failed (${res.status}). ${detail}`)
   }
-  return `${config.supabaseUrl}/storage/v1/object/public/${config.supabaseBucket}/${path}`
 }
 
-async function supabaseDeleteImage(url) {
-  const marker = `/storage/v1/object/public/${config.supabaseBucket}/`
-  if (!url || !url.includes(marker)) return
-  const path = url.split(marker)[1]
-  if (!path) return
+export function serialize(content) {
+  return `${JSON.stringify(content, null, 2)}\n`
+}
+
+// Public site
+
+export async function loadPublicContent() {
   try {
-    await fetch(`${config.supabaseUrl}/storage/v1/object/${config.supabaseBucket}/${path}`, {
-      method: 'DELETE',
-      headers: sbHeaders()
-    })
-  } catch {
-    // Best effort cleanup — an orphaned image does not break the site.
+    const res = await fetch(config.contentPath, { cache: 'no-cache' })
+    if (!res.ok) throw new Error(`content.json: HTTP ${res.status}`)
+    return normalize(await res.json())
+  } catch (error) {
+    console.error('Sadržaj sajta nije učitan.', error)
+    return null
   }
 }
 
-// ---------------------------------------------------------------------------
-// Public API
-// ---------------------------------------------------------------------------
+// Admin
 
-export async function loadContent() {
-  if (useSupabase) {
+export async function loadContentForEdit(client) {
+  const headSha = await client.headSha()
+  const text = await client.readText(config.contentPath, headSha)
+  let data = null
+  if (text) {
     try {
-      return await supabaseLoad()
-    } catch (error) {
-      console.error(error)
-      return clone(seed)
+      data = JSON.parse(text)
+    } catch {
+      data = null
     }
   }
-  try {
-    const raw = localStorage.getItem(config.storageKey)
-    return raw ? normalize(JSON.parse(raw)) : clone(seed)
-  } catch (error) {
-    console.warn('Local content could not be read, using sample data.', error)
-    return clone(seed)
-  }
+  return { content: normalize(data), headSha }
 }
 
-export async function saveContent(content) {
-  if (useSupabase) {
-    await supabaseSave(content)
-    return
-  }
-  try {
-    localStorage.setItem(config.storageKey, JSON.stringify(content))
-  } catch (error) {
-    if (error && (error.name === 'QuotaExceededError' || error.code === 22)) {
-      throw new Error(
-        'Prostor za fotografije je pun. Obrišite nekoliko fotografija ili ih ubacite u manjoj rezoluciji.'
-      )
-    }
-    throw error
-  }
+export async function saveContentToRepo(client, { baseSha, content, newImages = [], removePaths = [] }) {
+  const stamp = new Date().toLocaleString('sr-RS')
+  return client.commit({
+    baseSha,
+    message: `Izmene sa admin stranice (${stamp})`,
+    files: [
+      ...newImages.map(({ path, blob }) => ({ path, blob })),
+      { path: config.contentPath, text: serialize(content) },
+      ...removePaths.map((path) => ({ path, remove: true }))
+    ]
+  })
 }
 
-export async function uploadImage(file) {
-  if (useSupabase) return supabaseUpload(file)
-  return fileToDataUrl(file)
-}
-
-/** Remove images that are no longer used (Supabase only, best effort). */
-export async function cleanupImages(removedUrls) {
-  if (!useSupabase) return
-  await Promise.all([...new Set(removedUrls)].map(supabaseDeleteImage))
-}
-
-export function resetDemoData() {
-  localStorage.removeItem(config.storageKey)
+export function uploadedImagePaths(content) {
+  const prefix = `${config.uploadDir}/`
+  return [content.heroImage, ...content.gallery.map((p) => p.src)].filter(
+    (src) => typeof src === 'string' && src.startsWith(prefix)
+  )
 }

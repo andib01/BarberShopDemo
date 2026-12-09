@@ -1,11 +1,7 @@
-// Renders the public one-page site from a content object.
-// Used by the live admin preview too, so every visual change is truthful.
-
-import { h, clear, formatPrice, phoneToIntl, phoneToWa, safeUrl, todayISO } from './util.js'
+import { h, clear, formatPrice, phoneToIntl, safeUrl } from './util.js'
 import { applyAccent } from './accents.js'
 
-const logoModules = import.meta.glob('../logo.png', { eager: true, query: '?url', import: 'default' })
-const logoUrl = logoModules['../logo.png']
+const logoUrl = 'images/logo.webp'
 
 const icon = {
   scissors: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>`,
@@ -43,7 +39,7 @@ export function renderSite(content, { preview = false } = {}) {
   clear(app)
   document.title = content.salon.kicker
     ? `${content.salon.name} - ${content.salon.kicker}`
-    : content.salon.name || 'Frizerski salon'
+    : content.salon.name || 'Muški frizerski salon'
   const description = document.querySelector('meta[name="description"]')
   if (description) {
     description.content = `${content.salon.tagline} ${content.contact.address} · ${content.contact.mobilni}`
@@ -68,7 +64,7 @@ export function renderSite(content, { preview = false } = {}) {
     renderBookingModal(content)
   )
 
-  setupBookingModal(content)
+  setupBookingModal()
   window.__reviewsCleanup = setupReviewsCarousel(reviewsSection)
   if (preview) {
     document.body.classList.add('is-preview')
@@ -76,9 +72,7 @@ export function renderSite(content, { preview = false } = {}) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Header
-// ---------------------------------------------------------------------------
 
 function renderHeader(content, openBooking) {
   const nav = h('nav', { class: 'site-nav', 'aria-label': 'Glavna navigacija' })
@@ -89,7 +83,6 @@ function renderHeader(content, openBooking) {
     ['#kontakt', 'Kontakt']
   ]
   for (const [href, label] of links) nav.append(h('a', { href }, label))
-  nav.append(h('a', { href: './admin.html', class: 'nav-admin' }, 'Admin'))
 
   return h(
     'header',
@@ -113,9 +106,7 @@ function renderHeader(content, openBooking) {
   )
 }
 
-// ---------------------------------------------------------------------------
 // Hero
-// ---------------------------------------------------------------------------
 
 function renderHero(content, openBooking) {
   return h(
@@ -160,9 +151,7 @@ function renderHero(content, openBooking) {
   )
 }
 
-// ---------------------------------------------------------------------------
 // Prices
-// ---------------------------------------------------------------------------
 
 function renderPrices(content, openBooking) {
   const list = h('ul', { class: 'price-list' })
@@ -204,18 +193,17 @@ function renderPrices(content, openBooking) {
       h(
         'div',
         { class: 'section-cta' },
-        h('p', {}, 'Nisi siguran šta ti treba? Javi se — dogovorićemo se.'),
+        h('p', {}, 'Nisi siguran šta ti treba? Pozovi i dogovorićemo se.'),
         h('button', { class: 'btn btn-primary', type: 'button', onclick: openBooking }, 'Zakaži termin')
       )
     )
   )
 }
 
-// ---------------------------------------------------------------------------
 // Gallery
-// ---------------------------------------------------------------------------
 
 function renderGallery(content) {
+  if (!content.gallery.length) return null
   const grid = h('div', { class: 'gallery-grid' })
   for (const photo of content.gallery) {
     grid.append(
@@ -243,20 +231,18 @@ function renderGallery(content) {
         { class: 'section-head' },
         h('p', { class: 'eyebrow' }, 'Galerija'),
         h('h2', {}, 'Naš rad'),
-        h('p', { class: 'section-note' }, 'Pogledaj atmosferu i rezultate pre nego što dođeš.')
       ),
       grid
     )
   )
 }
 
-// ---------------------------------------------------------------------------
 // Reviews
-// ---------------------------------------------------------------------------
 
 function renderReviews(content) {
   const meta = content.reviewsMeta || {}
   const reviews = Array.isArray(content.reviews) ? content.reviews : []
+  if (!reviews.length) return null
   const track = h('div', { class: 'reviews-track', 'data-reviews-track': true })
 
   for (const review of reviews) {
@@ -293,16 +279,20 @@ function renderReviews(content) {
         { class: 'section-head' },
         h('p', { class: 'eyebrow' }, 'Recenzije'),
         h('h2', {}, 'Šta kažu naši klijenti'),
-        h(
-          'p',
-          { class: 'review-summary' },
-          h('span', { class: 'review-stars', 'aria-hidden': 'true' }, '★★★★★'),
-          h(
-            'span',
-            { 'aria-label': `${meta.rating} od 5 zvezdica, ${meta.count} recenzija na Google-u` },
-            `${meta.rating} na Google-u · ${meta.count} recenzija`
-          )
-        )
+        meta.rating
+          ? h(
+              'p',
+              { class: 'review-summary' },
+              h('span', { class: 'review-stars', 'aria-hidden': 'true' }, '★★★★★'),
+              h(
+                'span',
+                {},
+                meta.count
+                  ? `${meta.rating} na Google-u · ${meta.count} recenzija`
+                  : `${meta.rating} na Google-u`
+              )
+            )
+          : null
       ),
       h(
         'div',
@@ -339,20 +329,22 @@ function renderReviews(content) {
         )
       ),
       h('div', { class: 'reviews-dots', 'data-reviews-dots': true }),
-      h(
-        'div',
-        { class: 'reviews-cta' },
-        h(
-          'a',
-          {
-            class: 'btn btn-ghost',
-            href: safeUrl(meta.url) || '#',
-            target: '_blank',
-            rel: 'noopener noreferrer'
-          },
-          'Pogledaj sve recenzije na Google-u'
-        )
-      )
+      meta.url
+        ? h(
+            'div',
+            { class: 'reviews-cta' },
+            h(
+              'a',
+              {
+                class: 'btn btn-ghost',
+                href: safeUrl(meta.url),
+                target: '_blank',
+                rel: 'noopener noreferrer'
+              },
+              'Pogledaj sve recenzije na Google-u'
+            )
+          )
+        : null
     )
   )
 }
@@ -569,9 +561,7 @@ function setupReviewsCarousel(root) {
   }
 }
 
-// ---------------------------------------------------------------------------
 // Contact / hours / map
-// ---------------------------------------------------------------------------
 
 function renderContact(content) {
   const { contact, hours } = content
@@ -600,8 +590,12 @@ function renderContact(content) {
       'div',
       { class: 'info-block' },
       h('p', { class: 'info-label' }, 'Kontakt'),
-      h('a', { class: 'info-big', href: `tel:${fixedIntl}` }, h('span', { class: 'info-phone-label' }, 'Fiksni: '), contact.fiksni),
-      h('a', { class: 'info-big', href: `tel:${mobileIntl}` }, h('span', { class: 'info-phone-label' }, 'Mobilni: '), contact.mobilni)
+      mobileIntl
+        ? h('a', { class: 'info-big', href: `tel:${mobileIntl}` }, h('span', { class: 'info-phone-label' }, 'Mobilni: '), contact.mobilni)
+        : null,
+      fixedIntl
+        ? h('a', { class: 'info-big', href: `tel:${fixedIntl}` }, h('span', { class: 'info-phone-label' }, 'Fiksni: '), contact.fiksni)
+        : null
     ),
     h(
       'div',
@@ -633,7 +627,7 @@ function renderContact(content) {
         { class: 'section-head' },
         h('p', { class: 'eyebrow' }, 'Lokacija i kontakt'),
         h('h2', {}, 'Svrati ili zakaži'),
-        h('p', { class: 'section-note' }, 'Tu smo svakog radnog dana. Najbrže ćeš nas dobiti pozivom.')
+        h('p', { class: 'section-note' }, 'Tu smo svakog radnog dana i subotom. Najbrže ćeš nas dobiti pozivom.')
       ),
       h(
         'div',
@@ -655,9 +649,7 @@ function renderContact(content) {
   )
 }
 
-// ---------------------------------------------------------------------------
 // Footer
-// ---------------------------------------------------------------------------
 
 function renderFooter(content) {
   const { social } = content
@@ -712,54 +704,25 @@ function renderMobileCta(openBooking) {
   )
 }
 
-// ---------------------------------------------------------------------------
-// Booking modal (phone / Viber / WhatsApp + simple message form)
-// ---------------------------------------------------------------------------
+// Booking modal
 
-function bookingChannels(content) {
+function bookingNumbers(content) {
   const { booking, contact } = content
-  const phone = booking.phone || contact.mobilni
-  const viber = booking.viber || phone
-  const whatsapp = booking.whatsapp || phone
-  return {
-    preferred: booking.method || 'phone',
-    note: booking.note,
-    phone,
-    viber,
-    whatsapp,
-    phoneIntl: phoneToIntl(phone),
-    viberIntl: phoneToIntl(viber),
-    waDigits: phoneToWa(whatsapp)
+  const numbers = []
+  const seen = new Set()
+  const add = (label, number) => {
+    const intl = phoneToIntl(number)
+    if (!intl || seen.has(intl)) return
+    seen.add(intl)
+    numbers.push({ label, number, intl })
   }
+  add('Mobilni', contact.mobilni)
+  add('Fiksni', contact.fiksni)
+  return numbers
 }
 
 function renderBookingModal(content) {
-  const channels = bookingChannels(content)
-  const serviceOptions = content.services
-    .map((s) => `<option value="${escapeAttr(s.name)}">${escapeHtml(s.name)}</option>`)
-    .join('')
-
-  const methodLink = (kind, label, number, available) => {
-    if (!available) return null
-    const common = { class: `booking-channel ${channels.preferred === kind ? 'is-preferred' : ''}` }
-    let attrs = {}
-    if (kind === 'phone') attrs = { href: `tel:${channels.phoneIntl}` }
-    if (kind === 'viber')
-      attrs = { href: `viber://chat?number=${encodeURIComponent(channels.viberIntl)}` }
-    if (kind === 'whatsapp') attrs = { href: `https://wa.me/${channels.waDigits}` }
-    return h(
-      'a',
-      { ...common, ...attrs },
-      h('span', { class: 'channel-icon', html: icon[kind] }),
-      h(
-        'span',
-        { class: 'channel-copy' },
-        h('strong', {}, label),
-        h('span', {}, number)
-      ),
-      channels.preferred === kind ? h('span', { class: 'channel-tag' }, 'Preporučeno') : null
-    )
-  }
+  const numbers = bookingNumbers(content)
 
   return h(
     'div',
@@ -780,78 +743,28 @@ function renderBookingModal(content) {
       ),
       h('p', { class: 'eyebrow' }, 'Rezervacija'),
       h('h2', { id: 'booking-title' }, 'Zakaži termin'),
-      channels.note ? h('p', { class: 'booking-note' }, channels.note) : null,
+      content.booking.note ? h('p', { class: 'booking-note' }, content.booking.note) : null,
       h(
         'div',
         { class: 'booking-channels' },
-        methodLink('phone', 'Pozovi', channels.phone, Boolean(channels.phoneIntl)),
-        methodLink('viber', 'Viber', channels.viber, Boolean(channels.viberIntl)),
-        methodLink('whatsapp', 'WhatsApp', channels.whatsapp, Boolean(channels.waDigits))
-      ),
-      h('div', { class: 'booking-divider' }, h('span', {}, 'ili pošalji poruku')),
-      h(
-        'form',
-        { class: 'booking-form' },
-        h(
-          'div',
-          { class: 'field-row' },
+        ...numbers.map((item, index) =>
           h(
-            'label',
-            { class: 'field' },
-            h('span', {}, 'Ime'),
-            h('input', { name: 'name', type: 'text', required: true, autocomplete: 'name', placeholder: 'Tvoje ime' })
-          ),
-          h(
-            'label',
-            { class: 'field' },
-            h('span', {}, 'Usluga'),
-            h('select', { name: 'service', html: serviceOptions })
+            'a',
+            { class: `booking-channel${index === 0 ? ' is-preferred' : ''}`, href: `tel:${item.intl}` },
+            h('span', { class: 'channel-icon', html: icon.phone }),
+            h('span', { class: 'channel-copy' }, h('strong', {}, item.label), h('span', {}, item.number))
           )
         ),
-        h(
-          'div',
-          { class: 'field-row' },
-          h(
-            'label',
-            { class: 'field' },
-            h('span', {}, 'Datum'),
-            h('input', { name: 'date', type: 'date', required: true, min: todayISO() })
-          ),
-          h(
-            'label',
-            { class: 'field' },
-            h('span', {}, 'Vreme'),
-            h('input', { name: 'time', type: 'time', required: true })
-          )
-        ),
-        h(
-          'label',
-          { class: 'field' },
-          h('span', {}, 'Napomena (opciono)'),
-          h('input', { name: 'note', type: 'text', placeholder: 'npr. želim i uređivanje brade' })
-        ),
-        h(
-          'button',
-          { class: 'btn btn-primary btn-block', type: 'submit' },
-          channels.preferred === 'phone'
-            ? 'Pošalji poruku'
-            : channels.preferred === 'viber'
-              ? 'Pošalji na Viber'
-              : 'Pošalji na WhatsApp'
-        ),
-        h('p', { class: 'form-status', role: 'status', 'aria-live': 'polite' })
+        numbers.length ? null : h('p', { class: 'booking-note' }, 'Broj telefona uskoro.')
       ),
       h('p', { class: 'booking-foot' }, content.contact.address)
     )
   )
 }
 
-function setupBookingModal(content) {
+function setupBookingModal() {
   const modal = document.getElementById('booking-modal')
   if (!modal) return
-  const channels = bookingChannels(content)
-  const form = modal.querySelector('.booking-form')
-  const status = modal.querySelector('.form-status')
   let lastFocused = null
 
   modal.addEventListener('click', (event) => {
@@ -866,50 +779,11 @@ function setupBookingModal(content) {
   }
   document.addEventListener('keydown', window.__bookingKeyHandler)
 
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault()
-    const data = new FormData(form)
-    const lines = [
-      `Zdravo! Želeo bih da zakažem termin u salonu ${content.salon.name}.`,
-      `Ime: ${data.get('name')}`,
-      `Usluga: ${data.get('service')}`,
-      `Datum: ${formatDateSr(data.get('date'))}`,
-      `Vreme: ${data.get('time')}`
-    ]
-    if (String(data.get('note') || '').trim()) lines.push(`Napomena: ${data.get('note')}`)
-    const message = lines.join('\n')
-
-    if (channels.preferred === 'whatsapp' && channels.waDigits) {
-      window.open(`https://wa.me/${channels.waDigits}?text=${encodeURIComponent(message)}`, '_blank')
-      status.textContent = 'WhatsApp se otvara sa gotovom porukom. Samo klikni „Pošalji”.'
-      return
-    }
-
-    const copied = await copyText(message)
-    if (channels.preferred === 'viber' && channels.viberIntl) {
-      window.location.href = `viber://chat?number=${encodeURIComponent(channels.viberIntl)}`
-      status.textContent = copied
-        ? 'Poruka je kopirana — nalepi je u Viber i pošalji.'
-        : 'Viber se otvara. Pošalji nam poruku sa željenim terminom.'
-      return
-    }
-    if (channels.phoneIntl) {
-      window.location.href = `tel:${channels.phoneIntl}`
-      status.textContent = copied
-        ? 'Poruka je kopirana — možeš je nalepiti u SMS ako ne stignemo da se čujemo.'
-        : 'Poziv se otvara.'
-      return
-    }
-    status.textContent = copied
-      ? 'Poruka je kopirana. Pošalji nam je na broj iz sekcije Kontakt.'
-      : 'Molimo pozovi nas na broj iz sekcije Kontakt.'
-  })
-
   function openBookingModal() {
     lastFocused = document.activeElement
     modal.hidden = false
     document.body.classList.add('modal-open')
-    const first = modal.querySelector('input, select, button, a')
+    const first = modal.querySelector('.booking-channel, .booking-close')
     if (first) setTimeout(() => first.focus(), 30)
   }
 
@@ -919,50 +793,9 @@ function setupBookingModal(content) {
     if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus()
   }
 
-  // expose for the page buttons
   window.__openBooking = openBookingModal
-  window.__closeBooking = closeBookingModal
 }
 
-// The page buttons are wired before setupBookingModal runs; route through globals.
 function openBookingModal() {
   if (typeof window.__openBooking === 'function') window.__openBooking()
-}
-
-function formatDateSr(iso) {
-  if (!iso) return ''
-  const [y, m, d] = iso.split('-')
-  return `${Number(d)}.${Number(m)}.${y}.`
-}
-
-function escapeHtml(value) {
-  return String(value || '')
-    .replace(/&/g, '&amp;')
-    .replace(/</g, '&lt;')
-    .replace(/>/g, '&gt;')
-    .replace(/"/g, '&quot;')
-}
-
-function escapeAttr(value) {
-  return escapeHtml(value).replace(/'/g, '&#39;')
-}
-
-async function copyText(text) {
-  try {
-    if (navigator.clipboard && window.isSecureContext) {
-      await navigator.clipboard.writeText(text)
-      return true
-    }
-    const textarea = document.createElement('textarea')
-    textarea.value = text
-    textarea.style.position = 'fixed'
-    textarea.style.opacity = '0'
-    document.body.append(textarea)
-    textarea.select()
-    const ok = document.execCommand('copy')
-    textarea.remove()
-    return ok
-  } catch {
-    return false
-  }
 }

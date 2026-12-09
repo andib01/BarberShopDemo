@@ -1,7 +1,3 @@
-// Browser-side image resizing/compression so the site stays fast and the free
-// storage plan is not filled with 8 MB phone photos.
-// Returns a compressed File (WebP where supported, JPEG otherwise).
-
 function loadImage(src) {
   return new Promise((resolve, reject) => {
     const img = new Image()
@@ -15,14 +11,24 @@ function canvasToBlob(canvas, type, quality) {
   return new Promise((resolve) => canvas.toBlob(resolve, type, quality))
 }
 
+const HEIC_MESSAGE =
+  'Ova fotografija je u iPhone formatu (HEIC) koji ovaj pregledač ne može da otvori. ' +
+  'Na telefonu: Podešavanja → Kamera → Formati → „Najkompatibilnije”, ili pošaljite sliku sebi kao JPG.'
+
 export async function compressImage(file, { maxDimension = 1400, quality = 0.78 } = {}) {
-  if (!file || !file.type.startsWith('image/')) {
+  const isHeic = /\.hei[cf]$/i.test(file?.name || '') || /hei[cf]/i.test(file?.type || '')
+  if (!file || (!file.type.startsWith('image/') && !isHeic)) {
     throw new Error('Molimo izaberite fotografiju (JPG, PNG ili WebP).')
   }
 
   const objectUrl = URL.createObjectURL(file)
   try {
-    const img = await loadImage(objectUrl)
+    let img
+    try {
+      img = await loadImage(objectUrl)
+    } catch (error) {
+      throw isHeic ? new Error(HEIC_MESSAGE) : error
+    }
     const longest = Math.max(img.naturalWidth, img.naturalHeight)
     const scale = longest > 0 ? Math.min(1, maxDimension / longest) : 1
     const width = Math.max(1, Math.round(img.naturalWidth * scale))
@@ -49,13 +55,4 @@ export async function compressImage(file, { maxDimension = 1400, quality = 0.78 
   } finally {
     URL.revokeObjectURL(objectUrl)
   }
-}
-
-export async function fileToDataUrl(file) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader()
-    reader.onload = () => resolve(reader.result)
-    reader.onerror = () => reject(new Error('Fotografiju nije moguće učitati.'))
-    reader.readAsDataURL(file)
-  })
 }

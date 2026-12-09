@@ -1,5 +1,3 @@
-// A small set of accent colours the owner can pick from.
-// `ink` is the text colour that sits on top of the accent (for contrast).
 export const accents = [
   { id: 'gold', name: 'Zlatna', value: '#b8894a', ink: '#151410' },
   { id: 'copper', name: 'Bakar', value: '#bf7a4c', ink: '#171210' },

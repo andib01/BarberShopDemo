@@ -1,58 +1,84 @@
-import './style.css'
-import { loadContent } from './store.js'
+import { loadPublicContent } from './store.js'
 import { renderSite } from './site.js'
 import { seed } from './seed.js'
-import { config } from './config.js'
+import { phoneToIntl } from './util.js'
 
 const params = new URLSearchParams(window.location.search)
 const isPreview = params.has('preview')
 
 if (isPreview) {
-  // The admin panel sends an unsaved draft here for a true live preview.
   renderSite(seed, { preview: true })
   window.addEventListener('message', (event) => {
+    if (event.origin !== window.location.origin) return
     const data = event.data
     if (!data || data.type !== 'preview-content' || !data.content) return
     renderSite(data.content, { preview: true })
-    updateSchema(data.content)
   })
-  window.parent?.postMessage({ type: 'preview-ready' }, '*')
+  window.parent?.postMessage({ type: 'preview-ready' }, window.location.origin)
 } else {
   start()
 }
 
 async function start() {
-  const content = await loadContent()
+  const content = await loadPublicContent()
+  if (!content) return
   renderSite(content)
   updateSchema(content)
+}
 
-  // If the admin saves in another tab, refresh the public page automatically.
-  window.addEventListener('storage', async (event) => {
-    if (event.key !== config.storageKey) return
-    const fresh = await loadContent()
-    renderSite(fresh)
-    updateSchema(fresh)
-  })
+// Structured data
+
+const DAY_CODES = {
+  ponedeljak: 'Mo',
+  utorak: 'Tu',
+  sreda: 'We',
+  cetvrtak: 'Th',
+  petak: 'Fr',
+  subota: 'Sa',
+  nedelja: 'Su'
+}
+
+function dayCode(text) {
+  const key = String(text || '')
+    .toLowerCase()
+    .normalize('NFD')
+    .replace(/[̀-ͯ]/g, '')
+    .trim()
+  return DAY_CODES[key] || ''
+}
+
+function openingHours(hours) {
+  const result = []
+  for (const row of hours) {
+    const time = String(row.time || '').match(/(\d{1,2})[:.](\d{2})\s*[-–—]\s*(\d{1,2})[:.](\d{2})/)
+    if (!time) continue
+    const days = String(row.day || '')
+      .split(/\s*[-–—]\s*/)
+      .map(dayCode)
+    if (!days.length || days.some((d) => !d) || days.length > 2) continue
+    const pad = (n) => String(n).padStart(2, '0')
+    result.push(`${days.join('-')} ${pad(time[1])}:${time[2]}-${pad(time[3])}:${time[4]}`)
+  }
+  return result
 }
 
 function updateSchema(content) {
   const id = 'salon-schema'
   document.getElementById(id)?.remove()
-  if (isPreview) return
   const schema = {
     '@context': 'https://schema.org',
     '@type': 'HairSalon',
     name: content.salon.name,
     description: content.salon.tagline,
+    url: new URL('./', window.location.href).href,
     image: new URL(content.heroImage, window.location.href).href,
-    telephone: content.contact.mobilni,
+    telephone: phoneToIntl(content.contact.mobilni) || undefined,
     address: {
       '@type': 'PostalAddress',
       streetAddress: content.contact.address,
       addressCountry: 'RS'
     },
-    priceRange: '$$',
-    openingHours: content.hours.map((row) => `${row.day} ${row.time}`)
+    openingHours: openingHours(content.hours)
   }
   const script = document.createElement('script')
   script.id = id
