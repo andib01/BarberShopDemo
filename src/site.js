@@ -29,6 +29,7 @@ function brandMark() {
 
 export function renderSite(content, { preview = false } = {}) {
   applyAccent(content.accent)
+  closeLightbox()
   document.body.classList.remove('modal-open')
   const keepScroll = preview ? window.scrollY : 0
   const app = document.getElementById('app')
@@ -202,39 +203,295 @@ function renderPrices(content, openBooking) {
 
 // Gallery
 
-function renderGallery(content) {
-  if (!content.gallery.length) return null
-  const grid = h('div', { class: 'gallery-grid' })
-  for (const photo of content.gallery) {
-    grid.append(
-      h(
-        'figure',
-        { class: 'gallery-item' },
-        h('img', {
-          src: safeUrl(photo.src),
-          alt: photo.alt || 'Fotografija iz salona',
-          loading: 'lazy',
-          decoding: 'async'
-        })
-      )
-    )
-  }
-
+function galleryTile(photo, index, extraClass) {
   return h(
+    'button',
+    {
+      class: `gallery-item${extraClass}`,
+      type: 'button',
+      'data-gallery-index': index,
+      'aria-label': `Otvori fotografiju ${index + 1}`
+    },
+    h('img', {
+      src: safeUrl(photo.src),
+      alt: photo.alt || 'Fotografija iz salona',
+      loading: 'lazy',
+      decoding: 'async'
+    })
+  )
+}
+
+function tileClasses(count, index) {
+  const classes = []
+  if (count >= 5 && index >= 5) {
+    const leftover = (count - 5) % 4
+    const firstOfLastRow = count - leftover
+    if (leftover && index >= firstOfLastRow) {
+      if (leftover === 1) classes.push('wide-4')
+      else if (leftover === 2 || index === firstOfLastRow) classes.push('wide-2')
+    }
+  }
+  if (index > 0 && (count - 1) % 2 === 1 && index === count - 1) classes.push('m-wide')
+  return classes.map((c) => ` ${c}`).join('')
+}
+
+function renderGallery(content) {
+  const photos = content.gallery
+  if (!photos.length) return null
+  const grid = h('div', { class: `gallery-grid${photos.length < 5 ? ` gallery-count-${photos.length}` : ''}` })
+  photos.forEach((photo, i) => grid.append(galleryTile(photo, i, tileClasses(photos.length, i))))
+
+  const section = h(
     'section',
     { class: 'section section-gallery', id: 'galerija' },
     h(
       'div',
       { class: 'section-inner' },
-      h(
-        'div',
-        { class: 'section-head' },
-        h('p', { class: 'eyebrow' }, 'Galerija'),
-        h('h2', {}, 'Naš rad'),
-      ),
+      h('div', { class: 'section-head' }, h('p', { class: 'eyebrow' }, 'Galerija'), h('h2', {}, 'Naš rad')),
       grid
     )
   )
+
+  section.addEventListener('click', (event) => {
+    const tile = event.target.closest('[data-gallery-index]')
+    if (tile) openLightbox(photos, Number(tile.dataset.galleryIndex))
+  })
+
+  return section
+}
+
+// Lightbox
+
+function openLightbox(photos, startIndex) {
+  closeLightbox()
+  const lastFocused = document.activeElement
+  let index = startIndex
+  let scale = 1
+  let tx = 0
+  let ty = 0
+  const MAX_SCALE = 4
+  const ZOOM_STEP = 2.5
+
+  const img = h('img', { class: 'lightbox-img', alt: '', draggable: 'false' })
+  const stage = h('div', { class: 'lightbox-stage' }, img)
+  const counter = h('p', { class: 'lightbox-counter', 'aria-live': 'polite' })
+  const btn = (cls, label, svg, onclick) =>
+    h('button', { class: `lightbox-btn ${cls}`, type: 'button', 'aria-label': label, onclick }, h('span', { html: svg }))
+  const prevBtn = btn('lightbox-prev', 'Prethodna fotografija', icon.chevronLeft, () => go(-1))
+  const nextBtn = btn('lightbox-next', 'Sledeća fotografija', icon.chevronRight, () => go(1))
+  const closeBtn = btn('lightbox-close', 'Zatvori', icon.close, () => closeLightbox())
+
+  const root = h(
+    'div',
+    { class: 'lightbox', role: 'dialog', 'aria-modal': 'true', 'aria-label': 'Galerija' },
+    h('div', { class: 'lightbox-top' }, counter, closeBtn),
+    stage,
+    photos.length > 1 ? prevBtn : null,
+    photos.length > 1 ? nextBtn : null
+  )
+
+  function apply(animate = true) {
+    img.style.transition = animate ? '' : 'none'
+    img.style.transform = `translate(${tx}px, ${ty}px) scale(${scale})`
+    root.classList.toggle('is-zoomed', scale > 1)
+  }
+
+  function clampPan() {
+    const rect = stage.getBoundingClientRect()
+    const w = img.offsetWidth * scale
+    const hgt = img.offsetHeight * scale
+    const maxX = Math.max(0, (w - rect.width) / 2)
+    const maxY = Math.max(0, (hgt - rect.height) / 2)
+    tx = Math.min(maxX, Math.max(-maxX, tx))
+    ty = Math.min(maxY, Math.max(-maxY, ty))
+  }
+
+  function resetZoom() {
+    scale = 1
+    tx = 0
+    ty = 0
+    apply()
+  }
+
+  function zoomAt(clientX, clientY, nextScale) {
+    const rect = stage.getBoundingClientRect()
+    const ox = clientX - (rect.left + rect.width / 2)
+    const oy = clientY - (rect.top + rect.height / 2)
+    const ratio = nextScale / scale
+    tx = ox - (ox - tx) * ratio
+    ty = oy - (oy - ty) * ratio
+    scale = nextScale
+    if (scale <= 1) {
+      scale = 1
+      tx = 0
+      ty = 0
+    }
+    clampPan()
+  }
+
+  function show() {
+    const photo = photos[index]
+    scale = 1
+    tx = 0
+    ty = 0
+    apply(false)
+    img.src = safeUrl(photo.src)
+    img.alt = photo.alt || 'Fotografija iz salona'
+    counter.textContent = `${index + 1} / ${photos.length}`
+    for (const offset of [-1, 1]) {
+      const neighbour = photos[(index + offset + photos.length) % photos.length]
+      if (neighbour) new Image().src = safeUrl(neighbour.src)
+    }
+  }
+
+  function go(delta) {
+    if (photos.length < 2) return
+    index = (index + delta + photos.length) % photos.length
+    show()
+  }
+
+  const pointers = new Map()
+  let gesture = null
+  let moved = false
+  let lastTap = 0
+
+  stage.addEventListener('pointerdown', (event) => {
+    if (event.pointerType === 'mouse' && event.button !== 0) return
+    const onImage = event.target === img
+    stage.setPointerCapture(event.pointerId)
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    moved = false
+    if (pointers.size === 2) {
+      const [a, b] = [...pointers.values()]
+      gesture = {
+        type: 'pinch',
+        dist: Math.hypot(a.x - b.x, a.y - b.y),
+        scale,
+        cx: (a.x + b.x) / 2,
+        cy: (a.y + b.y) / 2
+      }
+    } else {
+      gesture = { type: scale > 1 ? 'pan' : 'swipe', x: event.clientX, y: event.clientY, tx, ty, onImage }
+    }
+  })
+
+  stage.addEventListener('pointermove', (event) => {
+    if (!pointers.has(event.pointerId) || !gesture) return
+    pointers.set(event.pointerId, { x: event.clientX, y: event.clientY })
+    if (gesture.type === 'pinch' && pointers.size >= 2) {
+      const [a, b] = [...pointers.values()]
+      const dist = Math.hypot(a.x - b.x, a.y - b.y)
+      const target = Math.min(MAX_SCALE, Math.max(1, gesture.scale * (dist / gesture.dist)))
+      zoomAt(gesture.cx, gesture.cy, target)
+      apply(false)
+      moved = true
+      return
+    }
+    const dx = event.clientX - gesture.x
+    const dy = event.clientY - gesture.y
+    if (Math.abs(dx) > 6 || Math.abs(dy) > 6) moved = true
+    if (gesture.type === 'pan') {
+      tx = gesture.tx + dx
+      ty = gesture.ty + dy
+      clampPan()
+      apply(false)
+    } else if (gesture.type === 'swipe') {
+      img.style.transition = 'none'
+      img.style.transform = `translate(${dx}px, 0)`
+    }
+  })
+
+  function endPointer(event) {
+    if (!pointers.has(event.pointerId)) return
+    pointers.delete(event.pointerId)
+    if (!gesture) return
+    if (gesture.type === 'pinch') {
+      if (pointers.size === 0) gesture = null
+      else {
+        const [p] = [...pointers.values()]
+        gesture = { type: 'pan', x: p.x, y: p.y, tx, ty }
+      }
+      apply()
+      return
+    }
+    const dx = event.clientX - gesture.x
+    const { type, onImage } = gesture
+    gesture = null
+    if (type === 'swipe' && moved) {
+      if (Math.abs(dx) > 60) go(dx < 0 ? 1 : -1)
+      else apply()
+      return
+    }
+    if (moved || event.type === 'pointercancel') return
+    if (!onImage) {
+      if (scale === 1) closeLightbox()
+      return
+    }
+    const now = Date.now()
+    if (event.pointerType !== 'mouse' && now - lastTap > 320) {
+      lastTap = now
+      return
+    }
+    lastTap = 0
+    if (scale > 1) resetZoom()
+    else {
+      zoomAt(event.clientX, event.clientY, ZOOM_STEP)
+      apply()
+    }
+  }
+  stage.addEventListener('pointerup', endPointer)
+  stage.addEventListener('pointercancel', endPointer)
+
+  stage.addEventListener(
+    'wheel',
+    (event) => {
+      event.preventDefault()
+      const target = Math.min(MAX_SCALE, Math.max(1, scale * (event.deltaY < 0 ? 1.15 : 1 / 1.15)))
+      zoomAt(event.clientX, event.clientY, target)
+      apply(false)
+    },
+    { passive: false }
+  )
+
+  const onKey = (event) => {
+    if (event.key === 'Escape') closeLightbox()
+    else if (event.key === 'ArrowLeft') go(-1)
+    else if (event.key === 'ArrowRight') go(1)
+    else if (event.key === 'Tab') {
+      const focusables = [...root.querySelectorAll('button')]
+      const i = focusables.indexOf(document.activeElement)
+      const nextI = event.shiftKey ? (i <= 0 ? focusables.length - 1 : i - 1) : (i + 1) % focusables.length
+      focusables[nextI].focus()
+      event.preventDefault()
+    }
+  }
+  const onResize = () => {
+    clampPan()
+    apply(false)
+  }
+  document.addEventListener('keydown', onKey)
+  window.addEventListener('resize', onResize)
+
+  window.__lightboxCleanup = () => {
+    document.removeEventListener('keydown', onKey)
+    window.removeEventListener('resize', onResize)
+    root.remove()
+    document.body.classList.remove('modal-open')
+    if (lastFocused && typeof lastFocused.focus === 'function') lastFocused.focus()
+  }
+
+  document.body.append(root)
+  document.body.classList.add('modal-open')
+  show()
+  closeBtn.focus()
+}
+
+function closeLightbox() {
+  if (typeof window.__lightboxCleanup === 'function') {
+    const cleanup = window.__lightboxCleanup
+    window.__lightboxCleanup = null
+    cleanup()
+  }
 }
 
 // Reviews

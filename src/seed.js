@@ -1,7 +1,7 @@
 export const seed = {
   salon: {
     name: 'Flash Cut',
-    kicker: 'Frizerski salon',
+    kicker: 'Muški Frizerski salon',
     tagline: 'Vaš stil, naš potpis.'
   },
   accent: 'gold',

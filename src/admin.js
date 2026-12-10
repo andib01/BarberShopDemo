@@ -579,7 +579,7 @@ function editorPhotos() {
     { class: 'a-stack' },
     panel(
       'Galerija',
-      'Fotografije se automatski smanjuju. Prva fotografija zauzima najviše prostora u mreži, pa je postavi kao najbolju.',
+      'Možeš dodati koliko god fotografija želiš, sve se prikazuju u galeriji. Prva je najveća, pa postavi najbolju. Opis se ne prikazuje na sajtu, služi samo za Google pretragu.',
       gallery,
       addBtn,
       status,

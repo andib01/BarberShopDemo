@@ -75,6 +75,16 @@
       "id": "p5",
       "src": "images/gallery-5.webp",
       "alt": "Frizerska stolica"
+    },
+    {
+      "id": "p10",
+      "src": "images/gallery-6.webp",
+      "alt": ""
+    },
+    {
+      "id": "p11",
+      "src": "images/gallery-7.webp",
+      "alt": ""
     }
   ],
   "contact": {
