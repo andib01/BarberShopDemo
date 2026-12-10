@@ -126,7 +126,12 @@ function renderHero(content, openBooking) {
       h(
         'div',
         { class: 'hero-meta' },
-        h('span', { class: 'hero-meta-item' }, h('span', { html: icon.pin }), content.contact.address),
+        h(
+          'a',
+          { class: 'hero-meta-item', href: mapLink(content.contact), target: '_blank', rel: 'noopener' },
+          h('span', { html: icon.pin }),
+          content.contact.address
+        ),
         mainPhone(content)
           ? h(
               'a',
@@ -176,7 +181,6 @@ function renderPrices(content, openBooking) {
         { class: 'section-head' },
         h('p', { class: 'eyebrow' }, 'Cenovnik'),
         h('h2', {}, 'Usluge i cene'),
-        h('p', { class: 'section-note' }, 'Bez skrivenih troškova. Cene su u dinarima, po terminu.')
       ),
       list,
       h(
@@ -801,6 +805,12 @@ function setupReviewsCarousel(root) {
 }
 
 // Contact / hours / map
+
+function mapLink(contact) {
+  return contact.mapUrl
+    ? safeUrl(contact.mapUrl)
+    : `https://www.google.com/maps/search/?api=1&query=${encodeURIComponent(contact.address)}`
+}
 
 function renderContact(content) {
   const { contact, hours } = content
