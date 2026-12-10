@@ -73,16 +73,10 @@ export const seed = {
     { id: 'h7', day: 'Nedelja', time: 'Zatvoreno' }
   ],
   reviewsMeta: {
-    url: 'https://www.google.com/maps/search/?api=1&query=Flash+Cut+Njego%C5%A1eva+13+Pan%C4%8Devo',
-    rating: '5,0',
-    count: '29'
+    url: 'https://www.google.com/maps/place/FLASH+CUT/@44.8716252,20.6440597,17z/data=!4m8!3m7!1s0x475a7fa00547d4ab:0x30e866f91c5c733a!8m2!3d44.8716252!4d20.6440597!9m1!1b1!16s%2Fg%2F11z92cgxkw',
+    rating: '5,0'
   },
   reviews: [
-    {
-      id: 'r1',
-      name: 'Milan Kolarski',
-      text: 'Exceptional service! Very pleased with the owner 🙌'
-    },
     {
       id: 'r2',
       name: 'Ђорђе Ђорђевић',
@@ -137,6 +131,11 @@ export const seed = {
       id: 'r12',
       name: 'Saša Gavrilov',
       text: 'Preporučujem'
+    },
+    {
+      id: 'r1',
+      name: 'Milan Kolarski',
+      text: 'Exceptional service! Very pleased with the owner 🙌'
     }
   ],
   social: {

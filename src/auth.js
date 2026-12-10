@@ -1,4 +1,3 @@
-import { config } from './config.js'
 import { createClient } from './github.js'
 import { h, clear } from './util.js'
 
@@ -24,16 +23,6 @@ export function forgetDevice() {
   } catch {}
 }
 
-function field(label, input, hint) {
-  return h(
-    'label',
-    { class: 'a-field' },
-    h('span', { class: 'a-label' }, label),
-    input,
-    hint ? h('small', { class: 'a-hint' }, hint) : null
-  )
-}
-
 function busy(button, text) {
   const original = button.textContent
   button.disabled = true
@@ -44,84 +33,75 @@ function busy(button, text) {
   }
 }
 
-export function renderSetup(app, { reason = 'first', onSuccess }) {
+export function extractKey(text) {
+  const match = String(text || '').match(/github_pat_[A-Za-z0-9_]+/)
+  return match ? match[0] : ''
+}
+
+export async function verifyKey(token) {
+  try {
+    await createClient(token).checkAccess()
+    return ''
+  } catch (err) {
+    if (err.kind === 'auth' || err.kind === 'notfound' || err.kind === 'forbidden') {
+      return 'Ovaj link više ne radi. Javi se da ti pošalju novi.'
+    }
+    return err.message || 'Povezivanje nije uspelo. Pokušaj ponovo.'
+  }
+}
+
+export function renderSetup(app, { reason = 'first', notice = '', onSuccess }) {
   clear(app)
-  const intro = {
-    first: 'Ovaj uređaj još nije povezan sa sajtom. Povezivanje se radi samo jednom po uređaju.',
-    expired: 'Ključ na ovom uređaju više ne važi (opozvan je ili ga je GitHub obrisao). Napravite novi ključ.'
-  }[reason]
+  const intro =
+    reason === 'expired'
+      ? 'Ključ na ovom telefonu više ne važi. Javi se osobi koja ti je napravila sajt da ti pošalje novi link za povezivanje.'
+      : 'Ovaj telefon još nije povezan sa sajtom. Javi se osobi koja ti je napravila sajt da ti pošalje link za povezivanje.'
 
-  const tokenUrl = 'https://github.com/settings/personal-access-tokens/new'
-  const error = h('p', { class: 'login-error', role: 'alert' })
-  const tokenInput = h('input', {
-    type: 'password',
-    name: 'token',
-    autocomplete: 'off',
-    spellcheck: 'false',
-    placeholder: 'github_pat_…',
-    required: true
-  })
-  const submit = h('button', { class: 'a-btn a-btn-primary a-btn-lg', type: 'submit' }, 'Poveži ovaj uređaj')
+  const error = h('p', { class: 'login-error', role: 'alert' }, notice)
 
-  const steps = h(
-    'ol',
-    { class: 'setup-steps' },
-    h(
-      'li',
-      {},
-      'Otvorite ',
-      h('a', { href: tokenUrl, target: '_blank', rel: 'noopener' }, 'GitHub → novi ključ'),
-      ` i prijavite se na nalog salona (${config.owner}).`
-    ),
-    h('li', {}, 'Token name: naziv uređaja, npr. „Telefon Ana”. Expiration: „No expiration”.'),
-    h(
-      'li',
-      {},
-      'Repository access: „Only select repositories” → izaberite ',
-      h('strong', {}, config.repo),
-      '.'
-    ),
-    h(
-      'li',
-      {},
-      'Permissions → Repository permissions → ',
-      h('strong', {}, 'Contents'),
-      ' → „Read and write”.'
-    ),
-    h('li', {}, 'Kliknite „Generate token”, kopirajte ga i nalepite ispod. Zatim se odjavite sa GitHub-a.')
-  )
-
-  const form = h(
-    'form',
-    { class: 'login-card setup-card' },
-    h('span', { class: 'login-mark' }, 'F'),
-    h('h1', {}, reason === 'first' ? 'Povezivanje uređaja' : 'Novi ključ'),
-    h('p', { class: 'login-note' }, intro),
-    steps,
-    field('Ključ (token) sa GitHub-a', tokenInput, 'Ključ ostaje samo na ovom uređaju.'),
-    error,
-    submit
-  )
-
-  form.addEventListener('submit', async (event) => {
-    event.preventDefault()
+  async function connect(token, button) {
     error.textContent = ''
-    const token = tokenInput.value.trim()
-    if (!token) {
-      error.textContent = 'Nalepite ključ sa GitHub-a.'
+    const done = busy(button, 'Povezujem…')
+    const problem = await verifyKey(token)
+    done()
+    if (problem) {
+      error.textContent = problem
       return
     }
-    const done = busy(submit, 'Povezujem…')
+    onSuccess(token)
+  }
+
+  const pasteBtn = h('button', { class: 'a-btn a-btn-primary a-btn-lg', type: 'button' }, 'Nalepi link iz poruke')
+  pasteBtn.addEventListener('click', async () => {
+    let text = ''
     try {
-      await createClient(token).checkAccess()
-      done()
-      onSuccess(token)
-    } catch (err) {
-      done()
-      error.textContent = err.message || 'Povezivanje nije uspelo.'
+      text = await navigator.clipboard.readText()
+    } catch {
+      error.textContent = 'Telefon nije dozvolio lepljenje. Dodirni ponovo i izaberi „Nalepi” (Paste).'
+      return
     }
+    const token = extractKey(text)
+    if (!token) {
+      error.textContent = 'Link nije pronađen. U poruci dugo pritisni link, izaberi „Kopiraj”, pa dodirni dugme ponovo.'
+      return
+    }
+    connect(token, pasteBtn)
   })
 
-  app.append(h('div', { class: 'login-screen' }, form))
-  tokenInput.focus()
+  const card = h(
+    'div',
+    { class: 'login-card setup-card' },
+    h('span', { class: 'login-mark' }, 'F'),
+    h('h1', {}, 'Povezivanje telefona'),
+    h('p', { class: 'login-note' }, intro),
+    h(
+      'p',
+      { class: 'login-note' },
+      'Kada dobiješ poruku sa linkom, samo ga dodirni. Ako si u aplikaciji sa početnog ekrana: u poruci dugo pritisni link → „Kopiraj”, pa ovde dodirni dugme.'
+    ),
+    pasteBtn,
+    error
+  )
+
+  app.append(h('div', { class: 'login-screen' }, card))
 }

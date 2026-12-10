@@ -54,37 +54,37 @@
     {
       "id": "p1",
       "src": "images/gallery-1.webp",
-      "alt": ""
+      "alt": "Enterijer frizerskog salona Flash Cut u Pančevu dok frizerka šiša mušteriju"
     },
     {
       "id": "p2",
       "src": "images/gallery-2.webp",
-      "alt": ""
+      "alt": "Prostor salona Flash Cut sa frizerskom stolicom i velikim muralom na zidu"
     },
     {
       "id": "p3",
       "src": "images/gallery-3.webp",
-      "alt": ""
+      "alt": "Frizerka sređuje kosu mušterije u salonu Flash Cut"
     },
     {
       "id": "p4",
       "src": "images/gallery-4.webp",
-      "alt": ""
+      "alt": "Ulaz u frizerski salon Flash Cut, Njegoševa 13, Pančevo"
     },
     {
       "id": "p5",
       "src": "images/gallery-5.webp",
-      "alt": ""
+      "alt": "Izlog salona Flash Cut u Njegoševoj ulici u Pančevu"
     },
     {
       "id": "p10",
       "src": "images/gallery-6.webp",
-      "alt": ""
+      "alt": "Klasična berberska stolica u salonu Flash Cut"
     },
     {
       "id": "p11",
       "src": "images/gallery-7.webp",
-      "alt": ""
+      "alt": "Dečje šišanje u frizerskom salonu Flash Cut u Pančevu"
     }
   ],
   "contact": {
@@ -131,16 +131,10 @@
     }
   ],
   "reviewsMeta": {
-    "url": "https://www.google.com/maps/search/?api=1&query=Flash+Cut+Njego%C5%A1eva+13+Pan%C4%8Devo",
-    "rating": "5,0",
-    "count": "29"
+    "url": "https://www.google.com/maps/place/FLASH+CUT/@44.8716252,20.6440597,17z/data=!4m8!3m7!1s0x475a7fa00547d4ab:0x30e866f91c5c733a!8m2!3d44.8716252!4d20.6440597!9m1!1b1!16s%2Fg%2F11z92cgxkw",
+    "rating": "5,0"
   },
   "reviews": [
-    {
-      "id": "r1",
-      "name": "Milan Kolarski",
-      "text": "Exceptional service! Very pleased with the owner 🙌"
-    },
     {
       "id": "r2",
       "name": "Ђорђе Ђорђевић",
@@ -195,6 +189,11 @@
       "id": "r12",
       "name": "Saša Gavrilov",
       "text": "Preporučujem"
+    },
+    {
+      "id": "r1",
+      "name": "Milan Kolarski",
+      "text": "Exceptional service! Very pleased with the owner 🙌"
     }
   ],
   "social": {

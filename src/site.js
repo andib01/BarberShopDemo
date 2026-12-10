@@ -18,7 +18,7 @@ const icon = {
 }
 
 function mainPhone(content) {
-  return String(content.contact.mobilni || '').trim() || String(content.contact.fiksni || '').trim()
+  return String(content.contact.fiksni || '').trim() || String(content.contact.mobilni || '').trim()
 }
 
 function brandMark() {
@@ -31,11 +31,10 @@ function brandMark() {
   return mark
 }
 
-export function renderSite(content, { preview = false } = {}) {
+export function renderSite(content) {
   applyAccent(content.accent)
   closeLightbox()
   document.body.classList.remove('modal-open')
-  const keepScroll = preview ? window.scrollY : 0
   const app = document.getElementById('app')
   if (typeof window.__reviewsCleanup === 'function') {
     window.__reviewsCleanup()
@@ -71,10 +70,6 @@ export function renderSite(content, { preview = false } = {}) {
 
   setupBookingModal()
   window.__reviewsCleanup = setupReviewsCarousel(reviewsSection)
-  if (preview) {
-    document.body.classList.add('is-preview')
-    if (keepScroll) requestAnimationFrame(() => window.scrollTo(0, keepScroll))
-  }
 }
 
 // Header
@@ -547,13 +542,7 @@ function renderReviews(content) {
               'p',
               { class: 'review-summary' },
               h('span', { class: 'review-stars', 'aria-hidden': 'true' }, '★★★★★'),
-              h(
-                'span',
-                {},
-                meta.count
-                  ? `${meta.rating} na Google-u · ${meta.count} recenzija`
-                  : `${meta.rating} na Google-u`
-              )
+              h('span', {}, `${meta.rating} na Google-u`)
             )
           : null
       ),
@@ -853,11 +842,11 @@ function renderContact(content) {
       'div',
       { class: 'info-block' },
       h('p', { class: 'info-label' }, 'Kontakt'),
-      mobileIntl
-        ? h('a', { class: 'info-big', href: `tel:${mobileIntl}` }, h('span', { class: 'info-phone-label' }, 'Mobilni: '), contact.mobilni)
-        : null,
       fixedIntl
         ? h('a', { class: 'info-big', href: `tel:${fixedIntl}` }, h('span', { class: 'info-phone-label' }, 'Fiksni: '), contact.fiksni)
+        : null,
+      mobileIntl
+        ? h('a', { class: 'info-big', href: `tel:${mobileIntl}` }, h('span', { class: 'info-phone-label' }, 'Mobilni: '), contact.mobilni)
         : null
     ),
     h(
@@ -952,8 +941,7 @@ function renderFooter(content) {
       h(
         'div',
         { class: 'footer-meta' },
-        h('span', {}, `© ${new Date().getFullYear()} ${content.salon.name}`),
-        h('a', { class: 'footer-admin', href: './admin.html' }, 'ADMIN')
+        h('span', {}, `© ${new Date().getFullYear()} ${content.salon.name}`)
       )
     )
   )
@@ -979,8 +967,8 @@ function bookingNumbers(content) {
     seen.add(intl)
     numbers.push({ label, number, intl })
   }
-  add('Mobilni', contact.mobilni)
   add('Fiksni', contact.fiksni)
+  add('Mobilni', contact.mobilni)
   return numbers
 }
 

@@ -1,23 +1,8 @@
 import { loadPublicContent } from './store.js'
 import { renderSite } from './site.js'
-import { seed } from './seed.js'
 import { phoneToIntl } from './util.js'
 
-const params = new URLSearchParams(window.location.search)
-const isPreview = params.has('preview')
-
-if (isPreview) {
-  renderSite(seed, { preview: true })
-  window.addEventListener('message', (event) => {
-    if (event.origin !== window.location.origin) return
-    const data = event.data
-    if (!data || data.type !== 'preview-content' || !data.content) return
-    renderSite(data.content, { preview: true })
-  })
-  window.parent?.postMessage({ type: 'preview-ready' }, window.location.origin)
-} else {
-  start()
-}
+start()
 
 async function start() {
   const content = await loadPublicContent()
@@ -72,7 +57,7 @@ function updateSchema(content) {
     description: content.salon.tagline,
     url: new URL('./', window.location.href).href,
     image: new URL(content.heroImage, window.location.href).href,
-    telephone: phoneToIntl(content.contact.mobilni) || phoneToIntl(content.contact.fiksni) || undefined,
+    telephone: phoneToIntl(content.contact.fiksni) || phoneToIntl(content.contact.mobilni) || undefined,
     address: {
       '@type': 'PostalAddress',
       streetAddress: content.contact.address,

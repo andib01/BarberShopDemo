@@ -3,8 +3,9 @@
 ## Svakodnevne izmene
 
 1. Otvorite aplikaciju **Flash Cut** sa početnog ekrana telefona.
-2. Levo izaberite šta menjate: *Cenovnik*, *Fotografije*, *Kontakt*…
-3. Izmenite. Pregled se menja odmah, ali to vidite samo vi.
+2. Na vrhu izaberite šta menjate: *Cenovnik*, *Fotografije*, *Kontakt*…
+   Strelica **›** pokazuje da desno ima još delova.
+3. Izmenite šta želite.
 4. Kliknite **Sačuvaj**. Za **1–2 minuta** izmene su na pravom sajtu.
    Ako ih još ne vidite, osvežite stranicu.
 
@@ -29,32 +30,21 @@
 - Ako iPhone fotografija neće da se učita: na telefonu otvorite
   *Podešavanja → Kamera → Formati → Najkompatibilnije*.
 
-## Nov ili izgubljen telefon (ili poruka „Ključ više ne važi”)
+## Nov ili izgubljen telefon
 
-1. Prijavite se na **GitHub nalog salona** (podaci su u koverti).
-2. Ako je telefon izgubljen: *Settings → Developer settings →
-   Personal access tokens → Fine-grained tokens* → obrišite ključ tog
-   telefona. Od tog trenutka taj telefon više ne može da menja sajt.
-3. Na novom telefonu otvorite **vaš-domen/admin.html** i pratite korake
-   na ekranu. Novi ključ:
-   - *Token name*: naziv telefona, npr. Telefon Ana
-   - *Expiration*: No expiration
-   - *Repository access*: Only select repositories → sajt salona
-   - *Permissions → Contents*: Read and write
-4. Nalepite ključ i kliknite **Poveži ovaj uređaj**. Odjavite se sa GitHub-a.
+Javite se osobi koja vam je napravila sajt. Ona isključi stari telefon
+(on od tog trenutka više ne može da menja sajt) i pošalje vam poruku sa linkom.
 
-GitHub sam briše ključ koji se ne koristi godinu dana. Ako dugo ne otvarate
-administraciju, samo ponovite ove korake.
-
-## Koverta u salonu
-
-- Korisničko ime, lozinka i **recovery codes** (kodovi za oporavak)
-  **GitHub naloga salona**. Bez njih se nalog ne može povratiti.
-  Nalog vam treba samo za nov telefon.
+1. Na novom telefonu dodirnite link iz poruke. Administracija se otvara
+   i telefon je povezan.
+2. Stavite aplikaciju na početni ekran (vidi gore).
+3. Ako aplikacija sa početnog ekrana traži povezivanje: u poruci dugo
+   pritisnite link → **Kopiraj**, pa u aplikaciji dodirnite
+   **Nalepi link iz poruke**.
 
 ## Jednom godišnje: domen
 
-Domen (adresa sajta) je jedini trošak i plaća se godišnje.
-Kod firme gde je domen kupljen **uključite automatsko produženje** i
-proverite da platna kartica nije istekla.
-**Ako domen istekne, sajt prestaje da radi.**
+Adresa sajta (domen) je jedini trošak i plaća se jednom godišnje
+sa vaše kartice.
+Kada vam kartica istekne ili dobijete novu, **obavezno je promenite i za domen**,
+inače sajt prestaje da radi.

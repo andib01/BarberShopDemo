@@ -1,8 +1,8 @@
 import { config } from './config.js'
 import { loadContentForEdit, saveContentToRepo, uploadedImagePaths } from './store.js'
 import { createClient } from './github.js'
-import { getDeviceKey, setDeviceKey, forgetDevice, renderSetup } from './auth.js'
-import { clone, createId, debounce, h, clear, isWebUrl, phoneToIntl } from './util.js'
+import { getDeviceKey, setDeviceKey, forgetDevice, renderSetup, extractKey, verifyKey } from './auth.js'
+import { clone, createId, h, clear, isWebUrl, phoneToIntl } from './util.js'
 import { accents, applyAccent } from './accents.js'
 import { compressImage } from './images.js'
 
@@ -10,13 +10,12 @@ const app = document.getElementById('app')
 
 const tabs = [
   { id: 'home', label: 'Početna', hint: 'Naziv, slogan i glavna fotografija' },
-  { id: 'prices', label: 'Cenovnik', hint: 'Usluge, opisi i cene' },
+  { id: 'prices', label: 'Cenovnik', hint: 'Usluge i cene' },
   { id: 'photos', label: 'Fotografije', hint: 'Galerija i naslovna slika' },
   { id: 'contact', label: 'Kontakt', hint: 'Adresa, radno vreme i mreže' },
   { id: 'booking', label: 'Rezervacije', hint: 'Brojevi telefona' },
   { id: 'design', label: 'Izgled', hint: 'Boja sajta' },
-  { id: 'help', label: 'Pomoć', hint: 'Uputstvo i telefon' },
-  { id: 'reviews', label: 'Recenzije', hint: 'Recenzije i Google link' }
+  { id: 'help', label: 'Pomoć', hint: 'Uputstvo i telefon' }
 ]
 
 let client = null
@@ -37,6 +36,18 @@ boot()
 // Boot / access
 
 async function boot() {
+  const linkedKey = extractKey(location.hash)
+  if (location.hash) history.replaceState(null, '', location.pathname + location.search)
+  if (linkedKey) {
+    showLoading('Povezujem telefon…')
+    const problem = await verifyKey(linkedKey)
+    if (problem) {
+      renderSetup(app, { notice: problem, onSuccess: openAdmin })
+      return
+    }
+    openAdmin(linkedKey)
+    return
+  }
   const token = getDeviceKey()
   if (token) {
     openAdmin(token)
@@ -70,7 +81,6 @@ async function openAdmin(token) {
   applyAccent(draft.accent)
   renderShell()
   renderEditor()
-  pushPreview()
 }
 
 function showLoading(text) {
@@ -98,7 +108,7 @@ function showFatal(message) {
 function signOut() {
   const warning = [
     dirty ? 'Imate nesačuvane izmene.' : '',
-    'Posle odjave ovaj uređaj se ponovo povezuje novim ključem sa GitHub-a. Odjaviti ovaj uređaj?'
+    'Posle odjave ovaj telefon mora ponovo da poveže osoba koja ti je napravila sajt. Odjaviti ovaj uređaj?'
   ]
   if (!confirm(warning.filter(Boolean).join('\n\n'))) return
   dirty = false
@@ -112,7 +122,7 @@ function renderShell() {
   clear(app)
 
   const nav = h(
-    'aside',
+    'nav',
     { class: 'admin-nav', 'aria-label': 'Delovi administracije' },
     h('p', { class: 'admin-nav-title' }, 'Šta želiš da urediš?'),
     ...tabs.map((tab) =>
@@ -130,27 +140,28 @@ function renderShell() {
     )
   )
 
-  const editor = h('section', { class: 'admin-editor', id: 'admin-editor' })
-
-  const frame = h('iframe', {
-    class: 'preview-frame',
-    src: 'index.html?preview=1',
-    title: 'Pregled sajta'
-  })
-  frame.addEventListener('load', () => pushPreview())
-
-  const preview = h(
-    'aside',
-    { class: 'admin-preview', 'aria-label': 'Pregled sajta' },
-    h(
-      'div',
-      { class: 'preview-head' },
-      h('span', { class: 'preview-dot' }),
-      h('span', {}, 'Pregled sajta'),
-      h('span', { class: 'preview-live' }, 'Uživo')
-    ),
-    frame
+  const scrollNav = (direction) => nav.scrollBy({ left: direction * nav.clientWidth * 0.7, behavior: 'smooth' })
+  const prevArrow = h(
+    'button',
+    { class: 'nav-arrow nav-arrow-prev', type: 'button', 'aria-label': 'Prethodni delovi', onclick: () => scrollNav(-1) },
+    '‹'
   )
+  const nextArrow = h(
+    'button',
+    { class: 'nav-arrow nav-arrow-next', type: 'button', 'aria-label': 'Sledeći delovi', onclick: () => scrollNav(1) },
+    '›'
+  )
+  const navWrap = h('div', { class: 'admin-nav-wrap' }, nav, prevArrow, nextArrow)
+  const updateArrows = () => {
+    const max = nav.scrollWidth - nav.clientWidth
+    navWrap.classList.toggle('can-prev', nav.scrollLeft > 4)
+    navWrap.classList.toggle('can-next', nav.scrollLeft < max - 4)
+  }
+  nav.addEventListener('scroll', updateArrows, { passive: true })
+  window.addEventListener('resize', updateArrows)
+  requestAnimationFrame(updateArrows)
+
+  const editor = h('section', { class: 'admin-editor', id: 'admin-editor' })
 
   const saveStatus = h('div', { class: 'save-status' })
 
@@ -183,11 +194,6 @@ function renderShell() {
     h(
       'div',
       { class: 'admin-top-actions' },
-      h(
-        'button',
-        { class: 'a-btn a-btn-ghost preview-toggle', type: 'button', onclick: togglePreview },
-        'Pregled'
-      ),
       h('a', { class: 'a-btn a-btn-ghost', href: 'index.html', target: '_blank', rel: 'noopener' }, 'Pogledaj sajt'),
       h('button', { class: 'a-btn a-btn-ghost', type: 'button', onclick: signOut }, 'Odjavi uređaj')
     )
@@ -198,7 +204,7 @@ function renderShell() {
       'div',
       { class: 'admin-shell' },
       topbar,
-      h('div', { class: 'admin-layout' }, nav, editor, preview),
+      h('div', { class: 'admin-layout' }, navWrap, editor),
       savebar
     ),
     h('div', { class: 'toast', role: 'status', 'aria-live': 'polite' })
@@ -206,7 +212,6 @@ function renderShell() {
 
   els = {
     editor,
-    preview: frame,
     saveStatus,
     undoBtn,
     saveBtn,
@@ -220,11 +225,6 @@ function renderShell() {
     event.preventDefault()
     event.returnValue = ''
   })
-  window.addEventListener('message', (event) => {
-    if (event.origin !== window.location.origin) return
-    if (event.source !== els.preview?.contentWindow) return
-    if (event.data?.type === 'preview-ready') pushPreview()
-  })
 }
 
 function switchTab(id) {
@@ -233,16 +233,8 @@ function switchTab(id) {
   for (const btn of els.nav.querySelectorAll('.admin-nav-btn')) {
     const active = btn.dataset.tab === id
     btn.classList.toggle('is-active', active)
-    if (active) btn.scrollIntoView({ block: 'nearest', inline: 'nearest' })
+    if (active) btn.scrollIntoView({ block: 'nearest', inline: 'nearest', behavior: 'smooth' })
   }
-  if (window.matchMedia('(max-width: 1180px)').matches) {
-    document.body.classList.remove('show-preview')
-  }
-}
-
-function togglePreview() {
-  document.body.classList.toggle('show-preview')
-  if (document.body.classList.contains('show-preview')) pushPreview()
 }
 
 // Editor routing + form helpers
@@ -254,7 +246,6 @@ function renderEditor() {
     home: editorHome,
     prices: editorPrices,
     photos: editorPhotos,
-    reviews: editorReviews,
     contact: editorContact,
     booking: editorBooking,
     design: editorDesign,
@@ -444,9 +435,6 @@ function editorPrices() {
         textField('Cena', service.price, (v) => (service.price = v), {
           placeholder: 'npr. 1.200',
           hint: 'Upiši broj (RSD se dodaje sam) ili tekst, npr. „od 1.500 RSD”.'
-        }),
-        textField('Kratak opis', service.description, (v) => (service.description = v), {
-          placeholder: 'npr. Kompletan svež izgled u jednom terminu.'
         })
       )
     )
@@ -457,7 +445,7 @@ function editorPrices() {
     { class: 'a-stack' },
     panel(
       'Usluge i cene',
-      'Dodaj, obriši ili preuredi usluge. Cene se odmah vide u pregledu sa desne strane.',
+      'Dodaj, obriši ili preuredi usluge.',
       h('div', { class: 'price-edit-list' }, ...rows),
       h(
         'button',
@@ -490,23 +478,11 @@ function editorPhotos() {
   const gallery = h('div', { class: 'photo-grid' })
 
   draft.gallery.forEach((photo, index) => {
-    const altInput = h('input', {
-      type: 'text',
-      value: photo.alt || '',
-      placeholder: 'Opis fotografije',
-      'aria-label': 'Opis fotografije'
-    })
-    altInput.addEventListener('input', () => {
-      photo.alt = altInput.value
-      markDirty()
-    })
-
     gallery.append(
       h(
         'div',
         { class: 'photo-card' },
         h('img', { src: displayUrl(photo.src), alt: photo.alt || '', loading: 'lazy' }),
-        altInput,
         h(
           'div',
           { class: 'photo-actions' },
@@ -542,7 +518,7 @@ function editorPhotos() {
       status.textContent = `Obrađujem ${i + 1} od ${files.length}…`
       try {
         const url = await preparePhoto(file, { maxDimension: 1200, quality: 0.76 })
-        draft.gallery.push({ id: createId('p'), src: url, alt: '' })
+        draft.gallery.push({ id: createId('p'), src: url, alt: galleryAlt() })
         done += 1
         markDirty()
       } catch (error) {
@@ -560,7 +536,7 @@ function editorPhotos() {
     { class: 'a-stack' },
     panel(
       'Galerija',
-      'Možeš dodati koliko god fotografija želiš, sve se prikazuju u galeriji. Prva je najveća, pa postavi najbolju. Opis se ne prikazuje na sajtu, služi samo za Google pretragu.',
+      'Možeš dodati koliko god fotografija želiš, sve se prikazuju u galeriji. Prva je najveća, pa postavi najbolju.',
       gallery,
       addBtn,
       status,
@@ -570,66 +546,9 @@ function editorPhotos() {
   )
 }
 
-// Reviews
-
-function editorReviews() {
-  const rows = draft.reviews.map((review, index) =>
-    h(
-      'div',
-      { class: 'price-edit-card' },
-      h(
-        'div',
-        { class: 'price-edit-top' },
-        h('span', { class: 'price-edit-index' }, String(index + 1).padStart(2, '0')),
-        rowControls(draft.reviews, index, () =>
-          removeItem(draft.reviews, index, `recenziju „${review.name || 'bez imena'}”`)
-        )
-      ),
-      textField('Ime', review.name, (v) => (review.name = v), { placeholder: 'Ime klijenta' }),
-      textArea('Tekst recenzije', review.text, (v) => (review.text = v), {
-        rows: 4,
-        placeholder: 'Tekst recenzije'
-      })
-    )
-  )
-
-  return h(
-    'div',
-    { class: 'a-stack' },
-    panel(
-      'Google recenzije',
-      'Ovi podaci se prikazuju uz listu recenzija na sajtu.',
-      textField('Link ka Google recenzijama', draft.reviewsMeta.url, (v) => (draft.reviewsMeta.url = v), {
-        placeholder: 'https://www.google.com/...'
-      }),
-      textField('Ocena na Google-u', draft.reviewsMeta.rating, (v) => (draft.reviewsMeta.rating = v), {
-        placeholder: 'npr. 5,0'
-      }),
-      textField('Broj recenzija', draft.reviewsMeta.count, (v) => (draft.reviewsMeta.count = v), {
-        placeholder: 'npr. 29'
-      })
-    ),
-    panel(
-      'Recenzije',
-      'Dodaj, obriši ili preuredi recenzije. Sve recenzije se prikazuju sa 5 zvezdica. Ako obrišeš sve, deo sa recenzijama se ne prikazuje.',
-      h('div', { class: 'price-edit-list' }, ...rows),
-      draft.reviews.length ? null : h('p', { class: 'a-empty' }, 'Još nema recenzija. Dodaj prvu ispod.'),
-      h(
-        'button',
-        {
-          class: 'a-btn a-btn-dashed',
-          type: 'button',
-          onclick: () => {
-            draft.reviews.push({ id: createId('r'), name: '', text: '' })
-            markDirty()
-            renderEditor()
-            focusLastCard()
-          }
-        },
-        '+ Dodaj recenziju'
-      )
-    )
-  )
+function galleryAlt() {
+  const city = draft.contact.address.split(',').pop().replace(/\d+/g, '').trim()
+  return [`Frizerski salon ${draft.salon.name}`.trim(), city].filter(Boolean).join(', ')
 }
 
 // Contact
@@ -659,9 +578,6 @@ function editorContact() {
       'Brojevi telefona se menjaju u delu „Rezervacije”.',
       textField('Adresa', draft.contact.address, (v) => (draft.contact.address = v), {
         placeholder: 'Ulica i broj, grad'
-      }),
-      textField('Link za mapu', draft.contact.mapUrl, (v) => (draft.contact.mapUrl = v), {
-        hint: 'Ostavi prazno ako ne želiš dugme „Otvori u Google mapama”.'
       })
     ),
     panel(
@@ -684,7 +600,7 @@ function editorContact() {
     ),
     panel(
       'Društvene mreže',
-      'Nalepi pun link do profila salona. Ostavi prazno ako salon nema profil — ikonica se tada ne prikazuje.',
+      'Nalepi pun link do profila salona. Ostavi prazno ako salon nema profil.',
       textField('Instagram', draft.social.instagram, (v) => (draft.social.instagram = v), {
         placeholder: 'https://instagram.com/...'
       }),
@@ -704,14 +620,14 @@ function editorBooking() {
     panel(
       'Brojevi telefona',
       'Ovi brojevi se prikazuju svuda na sajtu: na vrhu strane, u prozoru „Zakaži termin” i u delu sa kontaktom.',
-      textField('Glavni broj', draft.contact.mobilni, (v) => (draft.contact.mobilni = v), {
-        type: 'tel',
-        placeholder: 'npr. 064 427 54 49',
-        hint: 'Broj na koji mušterije najčešće zovu.'
-      }),
-      textField('Fiksni broj', draft.contact.fiksni, (v) => (draft.contact.fiksni = v), {
+      textField('Fiksni broj (glavni)', draft.contact.fiksni, (v) => (draft.contact.fiksni = v), {
         type: 'tel',
         placeholder: 'npr. 013 343 533',
+        hint: 'Prikazuje se prvi, isti kao na Google-u.'
+      }),
+      textField('Mobilni broj', draft.contact.mobilni, (v) => (draft.contact.mobilni = v), {
+        type: 'tel',
+        placeholder: 'npr. 064 427 54 49',
         hint: 'Ostavi prazno ako ne postoji.'
       }),
       textArea('Napomena uz rezervaciju', draft.booking.note, (v) => (draft.booking.note = v), {
@@ -775,30 +691,21 @@ function editorHelp() {
       null,
       tip(
         '1. Izmeni',
-        'Izaberi deo levo (Cenovnik, Fotografije…), promeni šta želiš. Pregled desno se menja odmah, ali to vidiš samo ti.'
+        'Izaberi deo na vrhu (Cenovnik, Fotografije…) i promeni šta želiš. Strelicom › vidiš ostale delove.'
       ),
       tip('2. Sačuvaj', 'Klikni „Sačuvaj”. Izmene se na pravom sajtu pojavljuju za oko 1–2 minuta.'),
-      tip('Pogrešila sam?', '„Poništi” vraća sve na poslednje sačuvano stanje. Svaka sačuvana verzija sajta se čuva zauvek, pa se uvek može vratiti i starija.'),
-      tip('Prijava', 'Ovaj telefon ostaje povezan sa sajtom, lozinka nije potrebna. Zato drži telefon zaključan.'),
-      tip(
-        'Aplikacija na telefonu',
-        'iPhone: u Safariju dodirni „Podeli” → „Dodaj na početni ekran”. Android: u Chromeu ⋮ → „Instaliraj aplikaciju” (ili „Dodaj na početni ekran”).'
-      )
+      tip('Pogrešila sam?', '„Poništi” vraća sve na poslednje sačuvano stanje. Svaka sačuvana verzija sajta se čuva zauvek, pa se uvek može vratiti i starija.')
     ),
     panel(
       'Važno jednom godišnje',
       null,
       tip(
         'Domen',
-        'Domen sajta se plaća godišnje. Kod firme gde je domen kupljen uključi automatsko produženje i proveri da kartica nije istekla. Ako domen istekne, sajt prestaje da radi.'
+        'Adresa sajta (domen) se plaća jednom godišnje sa tvoje kartice. Kada ti kartica istekne ili dobiješ novu, obavezno je promeni i ovde, inače sajt prestaje da radi.'
       ),
       tip(
         'Izgubljen ili nov telefon',
-        'Prijavi se na GitHub nalog salona (podaci su u koverti) → Settings → Developer settings → Fine-grained tokens i obriši ključ starog telefona. Na novom telefonu otvori administraciju i prati korake za novi ključ.'
-      ),
-      tip(
-        'GitHub nalog',
-        'Lozinka i „recovery codes” za GitHub nalog salona čuvaju se u koverti u salonu. Nalog ti treba samo za novi telefon.'
+        'Javi se osobi koja ti je napravila sajt. Ona isključi stari telefon i pošalje ti poruku sa linkom. Na novom telefonu dodirni link, pa stavi administraciju na početni ekran. iPhone: u Safariju dodirni „Podeli” → „Dodaj na početni ekran”. Android: u Chromeu ⋮ → „Instaliraj aplikaciju” (ili „Dodaj na početni ekran”). Ako aplikacija posle toga traži povezivanje: u poruci dugo pritisni link → „Kopiraj”, pa u aplikaciji dodirni „Nalepi link iz poruke”.'
       )
     )
   )
@@ -814,10 +721,8 @@ function validate(content) {
     return 'Upiši bar jedan broj telefona (deo „Rezervacije”).'
   }
   const links = [
-    ['Link za mapu', content.contact.mapUrl],
     ['Instagram', content.social.instagram],
-    ['Facebook', content.social.facebook],
-    ['Link ka Google recenzijama', content.reviewsMeta.url]
+    ['Facebook', content.social.facebook]
   ]
   for (const [label, url] of links) {
     if (!isWebUrl(url)) return `„${label}” mora da počinje sa https:// (ili ostavi prazno).`
@@ -830,7 +735,6 @@ function validate(content) {
 function markDirty() {
   dirty = true
   updateSavebar()
-  pushPreview()
 }
 
 function updateSavebar() {
@@ -892,7 +796,6 @@ async function save() {
     dirty = false
     updateSavebar()
     renderEditor()
-    pushPreview()
     toast('Sačuvano! Izmene će na sajtu biti vidljive za oko 1–2 minuta.', 'success', 6000)
   } catch (error) {
     console.error(error)
@@ -920,22 +823,8 @@ function undo() {
   applyAccent(draft.accent)
   renderEditor()
   updateSavebar()
-  pushPreview()
   toast('Izmene su poništene.')
 }
-
-function previewContent() {
-  const content = clone(draft)
-  content.heroImage = displayUrl(content.heroImage)
-  for (const photo of content.gallery) photo.src = displayUrl(photo.src)
-  return content
-}
-
-const pushPreview = debounce(() => {
-  const frame = els.preview
-  if (!frame || !frame.contentWindow || !draft) return
-  frame.contentWindow.postMessage({ type: 'preview-content', content: previewContent() }, window.location.origin)
-}, 140)
 
 // Toast
 
