@@ -1,6 +1,7 @@
 import { seed } from './seed.js'
 import { config } from './config.js'
 import { clone, createId } from './util.js'
+import { renderIndex, renderSitemap } from './seo.js'
 
 const str = (value) => (value === null || value === undefined ? '' : String(value))
 const obj = (value) => (value && typeof value === 'object' && !Array.isArray(value) ? value : {})
@@ -81,6 +82,21 @@ export async function loadContentForEdit(client) {
   return { content: normalize(data), headSha }
 }
 
+async function seoFiles(client, content, baseSha) {
+  try {
+    const template = await client.readText('index.html', baseSha)
+    const html = template ? renderIndex(template, content, config.siteUrl) : null
+    if (!html) return []
+    return [
+      { path: 'index.html', text: html },
+      { path: 'sitemap.xml', text: renderSitemap(config.siteUrl) }
+    ]
+  } catch (error) {
+    console.error('SEO fajlovi nisu osveženi.', error)
+    return []
+  }
+}
+
 export async function saveContentToRepo(client, { baseSha, content, newImages = [], removePaths = [] }) {
   const stamp = new Date().toLocaleString('sr-RS')
   return client.commit({
@@ -89,6 +105,7 @@ export async function saveContentToRepo(client, { baseSha, content, newImages = 
     files: [
       ...newImages.map(({ path, blob }) => ({ path, blob })),
       { path: config.contentPath, text: serialize(content) },
+      ...(await seoFiles(client, content, baseSha)),
       ...removePaths.map((path) => ({ path, remove: true }))
     ]
   })

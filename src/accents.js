@@ -13,5 +13,6 @@ export function applyAccent(id) {
   const accent = getAccent(id)
   const root = document.documentElement
   root.style.setProperty('--accent', accent.value)
+  root.style.setProperty('--accent-rgb', [1, 3, 5].map((i) => parseInt(accent.value.slice(i, i + 2), 16)).join(', '))
   root.style.setProperty('--accent-ink', accent.ink)
 }

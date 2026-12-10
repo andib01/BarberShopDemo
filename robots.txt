@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://andib01.github.io/BarberShopDemo/sitemap.xml

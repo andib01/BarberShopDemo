@@ -12,6 +12,7 @@
   --muted: #a49d92;
   --line: rgba(244, 239, 231, 0.14);
   --accent: #b8894a;
+  --accent-rgb: 184, 137, 74;
   --accent-ink: #151410;
   --font-body: 'Inter', system-ui, -apple-system, 'Segoe UI', sans-serif;
   --font-display: 'Oswald', 'Inter', system-ui, sans-serif;
@@ -134,6 +135,7 @@ ul {
 }
 
 .btn-primary:hover {
+  background: var(--accent);
   background: color-mix(in srgb, var(--accent) 82%, white);
 }
 
@@ -176,7 +178,10 @@ ul {
 
 .site-header {
   position: fixed;
-  inset: 0 0 auto;
+  top: 0;
+  right: 0;
+  bottom: auto;
+  left: 0;
   z-index: 60;
   background: rgba(14, 14, 13, 0.78);
   border-bottom: 1px solid rgba(244, 239, 231, 0.1);
@@ -208,6 +213,7 @@ ul {
   width: 36px;
   height: 36px;
   flex: none;
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   color: var(--accent);
   border-radius: 2px;
@@ -269,6 +275,7 @@ ul {
   position: relative;
   display: flex;
   align-items: flex-end;
+  min-height: min(96vh, 980px);
   min-height: min(96svh, 980px);
   padding: calc(var(--header-h) + 70px) 28px 72px;
   overflow: hidden;
@@ -278,7 +285,10 @@ ul {
 .hero-media,
 .hero-shade {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
 }
 
 .hero-media {
@@ -427,6 +437,7 @@ a.hero-meta-item:hover {
 }
 
 .section-prices .eyebrow {
+  color: var(--accent);
   color: color-mix(in srgb, var(--accent) 75%, #5c4a1e);
 }
 
@@ -567,7 +578,10 @@ a.hero-meta-item:hover {
 
 .gallery-item img {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
@@ -590,7 +604,10 @@ a.hero-meta-item:hover {
 
 .lightbox {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 140;
   display: grid;
   grid-template-rows: auto 1fr;
@@ -743,6 +760,7 @@ a.hero-meta-item:hover {
   flex-direction: column;
   gap: 16px;
   padding: 26px;
+  border: 1px solid rgba(var(--accent-rgb), 0.3);
   border: 1px solid color-mix(in srgb, var(--accent) 30%, transparent);
   border-radius: 12px;
   background: linear-gradient(160deg, rgba(184, 137, 74, 0.06), transparent 55%), #161512;
@@ -761,8 +779,10 @@ a.hero-meta-item:hover {
   width: 40px;
   height: 40px;
   flex: none;
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 50%;
+  background: rgba(var(--accent-rgb), 0.08);
   background: color-mix(in srgb, var(--accent) 8%, transparent);
   color: var(--accent);
   font-family: var(--font-display);
@@ -812,6 +832,7 @@ a.hero-meta-item:hover {
   width: 44px;
   height: 44px;
   padding: 0;
+  border: 1px solid rgba(var(--accent-rgb), 0.45);
   border: 1px solid color-mix(in srgb, var(--accent) 45%, transparent);
   border-radius: 50%;
   background: rgba(16, 16, 15, 0.9);
@@ -853,6 +874,7 @@ a.hero-meta-item:hover {
   width: 9px;
   height: 9px;
   padding: 0;
+  border: 1px solid rgba(var(--accent-rgb), 0.55);
   border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
   border-radius: 50%;
   background: transparent;
@@ -928,6 +950,7 @@ a.info-big:hover {
 .text-link {
   display: inline-block;
   margin-top: 2px;
+  border-bottom: 1px solid rgba(var(--accent-rgb), 0.5);
   border-bottom: 1px solid color-mix(in srgb, var(--accent) 50%, transparent);
   color: var(--accent);
   font-size: 13px;
@@ -959,6 +982,7 @@ a.info-big:hover {
 }
 
 .hours-list li.is-today {
+  border-bottom-color: rgba(var(--accent-rgb), 0.55);
   border-bottom-color: color-mix(in srgb, var(--accent) 55%, transparent);
 }
 
@@ -977,7 +1001,10 @@ a.info-big:hover {
 
 .map-wrap iframe {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   width: 100%;
   height: 100%;
   border: 0;
@@ -1044,6 +1071,7 @@ a.info-big:hover {
 
 .footer-social a:hover {
   color: var(--accent);
+  border-color: rgba(var(--accent-rgb), 0.5);
   border-color: color-mix(in srgb, var(--accent) 50%, transparent);
   transform: translateY(-2px);
 }
@@ -1075,7 +1103,10 @@ a.info-big:hover {
 
 .booking-modal {
   position: fixed;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   z-index: 120;
   display: grid;
   place-items: center;
@@ -1084,7 +1115,10 @@ a.info-big:hover {
 
 .booking-backdrop {
   position: absolute;
-  inset: 0;
+  top: 0;
+  right: 0;
+  bottom: 0;
+  left: 0;
   background: rgba(7, 7, 6, 0.76);
   backdrop-filter: blur(6px);
   -webkit-backdrop-filter: blur(6px);
@@ -1177,7 +1211,9 @@ a.info-big:hover {
 }
 
 .booking-channel.is-preferred {
+  border-color: rgba(var(--accent-rgb), 0.6);
   border-color: color-mix(in srgb, var(--accent) 60%, transparent);
+  background: rgba(var(--accent-rgb), 0.1);
   background: color-mix(in srgb, var(--accent) 10%, transparent);
 }
 
@@ -1209,19 +1245,6 @@ a.info-big:hover {
   font-size: 12px;
 }
 
-.channel-tag {
-  margin-left: auto;
-  flex: none;
-  padding: 4px 9px;
-  border-radius: 999px;
-  background: var(--accent);
-  color: var(--accent-ink);
-  font-size: 9.5px;
-  font-weight: 600;
-  letter-spacing: 0.08em;
-  text-transform: uppercase;
-}
-
 .booking-foot {
   margin-top: 18px;
   padding-top: 16px;
@@ -1238,6 +1261,33 @@ a.info-big:hover {
   align-content: center;
   padding: 24px;
   text-align: center;
+}
+
+.js .static-fallback {
+  visibility: hidden;
+}
+
+.static-fallback h2 {
+  margin: 18px 0 0;
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 500;
+  text-transform: uppercase;
+}
+
+.static-fallback ul {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+  color: var(--muted);
+  line-height: 1.8;
+}
+
+.static-kicker {
+  color: var(--accent);
+  letter-spacing: 0.14em;
+  text-transform: uppercase;
+  font-size: 13px;
 }
 
 .static-fallback h1 {
@@ -1472,9 +1522,6 @@ a.info-big:hover {
     padding: 12px;
   }
 
-  .channel-tag {
-    font-size: 9px;
-  }
 }
 
 /* --------------------------------------------------------------------------
@@ -1609,6 +1656,7 @@ body.admin-body {
 }
 
 .a-btn-primary:hover:not(:disabled) {
+  background: var(--accent);
   background: color-mix(in srgb, var(--accent) 85%, #fff);
   border-color: var(--accent);
 }
@@ -1621,12 +1669,6 @@ body.admin-body {
   min-height: 50px;
   padding: 0 26px;
   font-size: 15px;
-}
-
-.a-btn-small {
-  min-height: 36px;
-  padding: 0 13px;
-  font-size: 13px;
 }
 
 .a-btn-icon {
@@ -1731,6 +1773,7 @@ body.admin-body {
 }
 
 .admin-nav-btn.is-active strong {
+  color: var(--accent);
   color: color-mix(in srgb, var(--accent) 65%, #2a2417);
 }
 
@@ -1814,6 +1857,7 @@ body.admin-body {
   outline: none;
   border-color: var(--accent);
   background: #fff;
+  box-shadow: 0 0 0 3px rgba(var(--accent-rgb), 0.18);
   box-shadow: 0 0 0 3px color-mix(in srgb, var(--accent) 18%, transparent);
 }
 
@@ -1862,6 +1906,7 @@ body.admin-body {
 
 .upload-status {
   min-height: 18px;
+  color: var(--accent);
   color: color-mix(in srgb, var(--accent) 65%, #4d4433);
   font-size: 12px;
   line-height: 1.5;
@@ -1997,68 +2042,6 @@ body.admin-body {
 }
 
 /* Booking editor */
-
-.method-grid {
-  display: grid;
-  grid-template-columns: repeat(3, 1fr);
-  gap: 10px;
-}
-
-.method-card {
-  position: relative;
-  display: flex;
-  flex-direction: column;
-  gap: 5px;
-  padding: 16px 15px 16px 40px;
-  border: 1px solid #e0d9cd;
-  border-radius: 11px;
-  background: #fcfaf7;
-  cursor: pointer;
-  transition: border-color 0.15s ease, background 0.15s ease;
-}
-
-.method-card input {
-  position: absolute;
-  opacity: 0;
-  pointer-events: none;
-}
-
-.method-check {
-  position: absolute;
-  left: 14px;
-  top: 18px;
-  width: 17px;
-  height: 17px;
-  border: 1.5px solid #c3baa9;
-  border-radius: 50%;
-  background: #fff;
-}
-
-.method-card strong {
-  font-size: 14px;
-  font-weight: 600;
-}
-
-.method-card > span:last-child {
-  color: #857e71;
-  font-size: 11.5px;
-  line-height: 1.45;
-}
-
-.method-card:hover {
-  border-color: #cdc3b2;
-}
-
-.method-card.is-selected {
-  border-color: var(--accent);
-  background: color-mix(in srgb, var(--accent) 8%, #fffdf9);
-}
-
-.method-card.is-selected .method-check {
-  border-color: var(--accent);
-  background: var(--accent);
-  box-shadow: inset 0 0 0 3px #fffdf9;
-}
 
 /* Accent editor */
 
@@ -2469,10 +2452,6 @@ body.admin-body {
 
   .price-edit-fields .a-field:last-child {
     grid-column: auto;
-  }
-
-  .method-grid {
-    grid-template-columns: 1fr;
   }
 
   .accent-grid {

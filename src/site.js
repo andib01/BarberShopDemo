@@ -1,15 +1,12 @@
 import { h, clear, formatPrice, phoneToIntl, safeUrl } from './util.js'
 import { applyAccent } from './accents.js'
+import { pageTitle, pageDescription } from './seo.js'
 
 const logoUrl = 'images/logo.webp'
 
 const icon = {
-  scissors: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="6" cy="6" r="3"/><circle cx="6" cy="18" r="3"/><path d="M20 4 8.12 15.88M14.47 14.48 20 20M8.12 8.12 12 12"/></svg>`,
   phone: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M22 16.92v3a2 2 0 0 1-2.18 2 19.8 19.8 0 0 1-8.63-3.07 19.5 19.5 0 0 1-6-6A19.8 19.8 0 0 1 2.09 4.2 2 2 0 0 1 4.08 2h3a2 2 0 0 1 2 1.72c.13.96.36 1.9.7 2.81a2 2 0 0 1-.45 2.11L8.09 9.91a16 16 0 0 0 6 6l1.27-1.27a2 2 0 0 1 2.11-.45c.9.34 1.85.57 2.81.7A2 2 0 0 1 22 16.92z"/></svg>`,
-  viber: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M12 2C6.48 2 3 5.05 3 10c0 2.8 1.2 5.07 3.2 6.5V21l3.1-1.7c.9.15 1.8.2 2.7.2 5.52 0 9-3.05 9-8s-3.48-8-9-8z"/><path d="M8.5 8.5c2 3 4.5 5.5 7.5 7.5"/></svg>`,
-  whatsapp: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 11.5a8.5 8.5 0 0 1-12.6 7.4L3 21l2.1-5.4A8.5 8.5 0 1 1 21 11.5z"/><path d="M8.5 8.8c.3 2.8 2 4.5 4.8 4.8"/></svg>`,
   pin: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><path d="M21 10c0 7-9 13-9 13s-9-6-9-13a9 9 0 0 1 18 0z"/><circle cx="12" cy="10" r="3"/></svg>`,
-  clock: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"><circle cx="12" cy="12" r="9"/><path d="M12 7v5l3 2"/></svg>`,
   instagram: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><rect x="3" y="3" width="18" height="18" rx="5"/><circle cx="12" cy="12" r="4"/><circle cx="17.5" cy="6.5" r="1" fill="currentColor" stroke="none"/></svg>`,
   facebook: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6"><path d="M15 3h-2.5A4.5 4.5 0 0 0 8 7.5V10H5v4h3v7h4v-7h3l1-4h-4V7.5a1.5 1.5 0 0 1 1.5-1.5H16V3z"/></svg>`,
   close: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M6 6l12 12M18 6 6 18"/></svg>`,
@@ -22,13 +19,7 @@ function mainPhone(content) {
 }
 
 function brandMark() {
-  const mark = h('span', { class: 'brand-mark' })
-  if (logoUrl) {
-    mark.append(h('img', { class: 'brand-logo', src: logoUrl, alt: '' }))
-  } else {
-    mark.append(h('span', { html: icon.scissors }))
-  }
-  return mark
+  return h('span', { class: 'brand-mark' }, h('img', { class: 'brand-logo', src: logoUrl, alt: '' }))
 }
 
 export function renderSite(content) {
@@ -41,19 +32,15 @@ export function renderSite(content) {
     window.__reviewsCleanup = null
   }
   clear(app)
-  document.title = content.salon.kicker
-    ? `${content.salon.name} - ${content.salon.kicker}`
-    : content.salon.name || 'Muški frizerski salon'
+  document.title = pageTitle(content)
   const description = document.querySelector('meta[name="description"]')
-  if (description) {
-    description.content = [content.salon.tagline, content.contact.address, mainPhone(content)].filter(Boolean).join(' · ')
-  }
+  if (description) description.content = pageDescription(content)
 
   const openBooking = () => openBookingModal()
   const reviewsSection = renderReviews(content)
 
   app.append(
-    renderHeader(content, openBooking),
+    renderHeader(content, openBooking, reviewsSection),
     h(
       'main',
       {},
@@ -74,15 +61,15 @@ export function renderSite(content) {
 
 // Header
 
-function renderHeader(content, openBooking) {
+function renderHeader(content, openBooking, reviewsSection) {
   const nav = h('nav', { class: 'site-nav', 'aria-label': 'Glavna navigacija' })
   const links = [
-    ['#cenovnik', 'Cenovnik'],
-    ['#galerija', 'Galerija'],
-    ['#recenzije', 'Recenzije'],
-    ['#kontakt', 'Kontakt']
+    ['#cenovnik', 'Cenovnik', true],
+    ['#galerija', 'Galerija', content.gallery.length > 0],
+    ['#recenzije', 'Recenzije', Boolean(reviewsSection)],
+    ['#kontakt', 'Kontakt', true]
   ]
-  for (const [href, label] of links) nav.append(h('a', { href }, label))
+  for (const [href, label, show] of links) if (show) nav.append(h('a', { href }, label))
 
   return h(
     'header',
@@ -92,7 +79,7 @@ function renderHeader(content, openBooking) {
       { class: 'header-inner' },
       h(
         'a',
-        { class: 'brand', href: '#top', 'aria-label': `${content.salon.name} — ${content.salon.kicker}` },
+        { class: 'brand', href: '#top', 'aria-label': [content.salon.name, content.salon.kicker].filter(Boolean).join(' — ') },
         brandMark(),
         h('span', { class: 'brand-name' }, content.salon.name)
       ),
@@ -126,7 +113,7 @@ function renderHero(content, openBooking) {
     h(
       'div',
       { class: 'hero-inner' },
-      logoUrl ? h('img', { class: 'hero-logo', src: logoUrl, alt: '', decoding: 'async' }) : null,
+      h('img', { class: 'hero-logo', src: logoUrl, alt: '', decoding: 'async' }),
       h('p', { class: 'eyebrow' }, content.salon.kicker),
       h('h1', { class: 'hero-title' }, content.salon.name),
       h('p', { class: 'hero-tagline' }, content.salon.tagline),
@@ -879,7 +866,7 @@ function renderContact(content) {
         { class: 'section-head' },
         h('p', { class: 'eyebrow' }, 'Lokacija i kontakt'),
         h('h2', {}, 'Svrati ili zakaži'),
-        h('p', { class: 'section-note' }, 'Tu smo svakog radnog dana i subotom. Najbrže ćeš nas dobiti pozivom.')
+        h('p', { class: 'section-note' }, 'Najbrže ćeš nas dobiti pozivom.')
       ),
       h(
         'div',

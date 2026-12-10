@@ -5,6 +5,7 @@ import { getDeviceKey, setDeviceKey, forgetDevice, renderSetup, extractKey, veri
 import { clone, createId, h, clear, isWebUrl, phoneToIntl } from './util.js'
 import { accents, applyAccent } from './accents.js'
 import { compressImage } from './images.js'
+import { cityFrom } from './seo.js'
 
 const app = document.getElementById('app')
 
@@ -23,6 +24,7 @@ let headSha = ''
 let saved = null
 let draft = null
 let dirty = false
+let saving = false
 let activeTab = 'home'
 let toastTimer = null
 let els = {}
@@ -105,17 +107,6 @@ function showFatal(message) {
   )
 }
 
-function signOut() {
-  const warning = [
-    dirty ? 'Imate nesačuvane izmene.' : '',
-    'Posle odjave ovaj telefon mora ponovo da poveže osoba koja ti je napravila sajt. Odjaviti ovaj uređaj?'
-  ]
-  if (!confirm(warning.filter(Boolean).join('\n\n'))) return
-  dirty = false
-  forgetDevice()
-  location.reload()
-}
-
 // Shell
 
 function renderShell() {
@@ -186,16 +177,15 @@ function renderShell() {
     'header',
     { class: 'admin-top' },
     h(
-      'a',
-      { class: 'admin-brand', href: 'index.html' },
+      'div',
+      { class: 'admin-brand' },
       h('span', { class: 'brand-mark' }, h('span', {}, 'F')),
       h('span', { class: 'admin-brand-text' }, h('strong', {}, draft.salon.name), h('span', {}, 'Administracija'))
     ),
     h(
       'div',
       { class: 'admin-top-actions' },
-      h('a', { class: 'a-btn a-btn-ghost', href: 'index.html', target: '_blank', rel: 'noopener' }, 'Pogledaj sajt'),
-      h('button', { class: 'a-btn a-btn-ghost', type: 'button', onclick: signOut }, 'Odjavi uređaj')
+      h('a', { class: 'a-btn a-btn-ghost', href: 'index.html', target: '_blank', rel: 'noopener' }, 'Pogledaj sajt')
     )
   )
 
@@ -547,7 +537,7 @@ function editorPhotos() {
 }
 
 function galleryAlt() {
-  const city = draft.contact.address.split(',').pop().replace(/\d+/g, '').trim()
+  const city = cityFrom(draft.contact.address)
   return [`Frizerski salon ${draft.salon.name}`.trim(), city].filter(Boolean).join(', ')
 }
 
@@ -733,7 +723,7 @@ function validate(content) {
 // Save / undo / dirty state
 
 function markDirty() {
-  dirty = true
+  dirty = JSON.stringify(draft) !== JSON.stringify(saved)
   updateSavebar()
 }
 
@@ -746,6 +736,7 @@ function updateSavebar() {
     h('span', {}, clean ? 'Sve izmene su sačuvane.' : 'Ima nesačuvanih izmena.')
   )
   els.undoBtn.disabled = clean
+  els.saveBtn.disabled = clean || saving
 }
 
 function newUploadPath(file) {
@@ -761,6 +752,7 @@ async function save() {
     return
   }
 
+  saving = true
   els.saveBtn.disabled = true
   els.saveBtn.textContent = 'Čuvam…'
   try {
@@ -805,8 +797,9 @@ async function save() {
       toast(error.message || 'Čuvanje nije uspelo. Pokušaj ponovo.', 'error', 9000)
     }
   } finally {
-    els.saveBtn.disabled = false
+    saving = false
     els.saveBtn.textContent = 'Sačuvaj'
+    markDirty()
   }
 }
 
