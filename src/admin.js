@@ -1,16 +1,7 @@
 import { config } from './config.js'
 import { loadContentForEdit, saveContentToRepo, uploadedImagePaths } from './store.js'
 import { createClient } from './github.js'
-import {
-  fetchKeyFile,
-  getSessionToken,
-  setSessionToken,
-  logout,
-  renderLogin,
-  renderSetup,
-  storeKey,
-  passwordProblem
-} from './auth.js'
+import { getDeviceKey, setDeviceKey, forgetDevice, renderSetup } from './auth.js'
 import { clone, createId, debounce, h, clear, isWebUrl, phoneToIntl } from './util.js'
 import { accents, applyAccent } from './accents.js'
 import { compressImage } from './images.js'
@@ -21,11 +12,11 @@ const tabs = [
   { id: 'home', label: 'Početna', hint: 'Naziv, slogan i glavna fotografija' },
   { id: 'prices', label: 'Cenovnik', hint: 'Usluge, opisi i cene' },
   { id: 'photos', label: 'Fotografije', hint: 'Galerija i naslovna slika' },
-  { id: 'reviews', label: 'Recenzije', hint: 'Recenzije i Google link' },
-  { id: 'contact', label: 'Kontakt', hint: 'Adresa, telefon i radno vreme' },
-  { id: 'booking', label: 'Rezervacije', hint: 'Broj za zakazivanje' },
+  { id: 'contact', label: 'Kontakt', hint: 'Adresa, radno vreme i mreže' },
+  { id: 'booking', label: 'Rezervacije', hint: 'Brojevi telefona' },
   { id: 'design', label: 'Izgled', hint: 'Boja sajta' },
-  { id: 'help', label: 'Pomoć', hint: 'Uputstvo i lozinka' }
+  { id: 'help', label: 'Pomoć', hint: 'Uputstvo i telefon' },
+  { id: 'reviews', label: 'Recenzije', hint: 'Recenzije i Google link' }
 ]
 
 let client = null
@@ -46,34 +37,20 @@ boot()
 // Boot / access
 
 async function boot() {
-  const token = getSessionToken()
+  const token = getDeviceKey()
   if (token) {
     openAdmin(token)
     return
   }
-  showLoading('Učitavam…')
-  const keyFile = await fetchKeyFile()
-  if (!keyFile) {
-    showSetup('first')
-    return
-  }
-  renderLogin(app, {
-    keyFile,
-    onSuccess: openAdmin,
-    onSetup: (reason) => showSetup(reason)
-  })
+  showSetup('first')
 }
 
 function showSetup(reason) {
-  renderSetup(app, {
-    reason,
-    onSuccess: openAdmin,
-    onCancel: reason === 'first' ? null : () => boot()
-  })
+  renderSetup(app, { reason, onSuccess: openAdmin })
 }
 
 async function openAdmin(token) {
-  setSessionToken(token)
+  setDeviceKey(token)
   client = createClient(token)
   showLoading('Učitavam sadržaj sajta…')
   try {
@@ -83,7 +60,7 @@ async function openAdmin(token) {
     draft = clone(saved)
   } catch (error) {
     if (error.kind === 'auth' || error.kind === 'notfound' || error.kind === 'forbidden') {
-      logout()
+      forgetDevice()
       showSetup('expired')
       return
     }
@@ -119,9 +96,13 @@ function showFatal(message) {
 }
 
 function signOut() {
-  if (dirty && !confirm('Imate nesačuvane izmene. Ipak se odjaviti?')) return
+  const warning = [
+    dirty ? 'Imate nesačuvane izmene.' : '',
+    'Posle odjave ovaj uređaj se ponovo povezuje novim ključem sa GitHub-a. Odjaviti ovaj uređaj?'
+  ]
+  if (!confirm(warning.filter(Boolean).join('\n\n'))) return
   dirty = false
-  logout()
+  forgetDevice()
   location.reload()
 }
 
@@ -208,7 +189,7 @@ function renderShell() {
         'Pregled'
       ),
       h('a', { class: 'a-btn a-btn-ghost', href: 'index.html', target: '_blank', rel: 'noopener' }, 'Pogledaj sajt'),
-      h('button', { class: 'a-btn a-btn-ghost', type: 'button', onclick: signOut }, 'Odjavi se')
+      h('button', { class: 'a-btn a-btn-ghost', type: 'button', onclick: signOut }, 'Odjavi uređaj')
     )
   )
 
@@ -674,19 +655,10 @@ function editorContact() {
     'div',
     { class: 'a-stack' },
     panel(
-      'Lokacija i kontakt',
-      'Podaci koje mušterije koriste da te pronađu i pozovu.',
+      'Lokacija',
+      'Brojevi telefona se menjaju u delu „Rezervacije”.',
       textField('Adresa', draft.contact.address, (v) => (draft.contact.address = v), {
         placeholder: 'Ulica i broj, grad'
-      }),
-      textField('Mobilni telefon', draft.contact.mobilni, (v) => (draft.contact.mobilni = v), {
-        type: 'tel',
-        placeholder: 'npr. 064 427 54 49'
-      }),
-      textField('Fiksni telefon', draft.contact.fiksni, (v) => (draft.contact.fiksni = v), {
-        type: 'tel',
-        placeholder: 'npr. 013 343 533',
-        hint: 'Ostavi prazno ako ne postoji.'
       }),
       textField('Link za mapu', draft.contact.mapUrl, (v) => (draft.contact.mapUrl = v), {
         hint: 'Ostavi prazno ako ne želiš dugme „Otvori u Google mapama”.'
@@ -730,12 +702,17 @@ function editorBooking() {
     'div',
     { class: 'a-stack' },
     panel(
-      'Zakazivanje termina',
-      'Dugme „Zakaži termin” na sajtu otvara prozor sa brojevima za poziv.',
-      textField('Glavni broj za zakazivanje', draft.booking.phone, (v) => (draft.booking.phone = v), {
+      'Brojevi telefona',
+      'Ovi brojevi se prikazuju svuda na sajtu: na vrhu strane, u prozoru „Zakaži termin” i u delu sa kontaktom.',
+      textField('Glavni broj', draft.contact.mobilni, (v) => (draft.contact.mobilni = v), {
         type: 'tel',
         placeholder: 'npr. 064 427 54 49',
-        hint: 'Prikazuje se prvi. Mobilni i fiksni iz dela „Kontakt” se prikazuju ispod njega.'
+        hint: 'Broj na koji mušterije najčešće zovu.'
+      }),
+      textField('Fiksni broj', draft.contact.fiksni, (v) => (draft.contact.fiksni = v), {
+        type: 'tel',
+        placeholder: 'npr. 013 343 533',
+        hint: 'Ostavi prazno ako ne postoji.'
       }),
       textArea('Napomena uz rezervaciju', draft.booking.note, (v) => (draft.booking.note = v), {
         rows: 3,
@@ -785,33 +762,9 @@ function editorDesign() {
   )
 }
 
-// Help + change password
+// Help
 
 function editorHelp() {
-  const pass1 = h('input', { type: 'password', autocomplete: 'new-password' })
-  const pass2 = h('input', { type: 'password', autocomplete: 'new-password' })
-  const status = h('p', { class: 'upload-status' })
-  const button = h('button', { class: 'a-btn a-btn-primary', type: 'button' }, 'Promeni lozinku')
-  button.addEventListener('click', async () => {
-    const problem = passwordProblem(pass1.value, pass2.value)
-    if (problem) {
-      status.textContent = problem
-      return
-    }
-    button.disabled = true
-    status.textContent = 'Čuvam novu lozinku…'
-    try {
-      headSha = await storeKey(client, pass1.value, headSha)
-      pass1.value = ''
-      pass2.value = ''
-      status.textContent = 'Lozinka je promenjena. Od sada se prijavljuješ novom lozinkom.'
-    } catch (error) {
-      status.textContent = error.message || 'Promena nije uspela.'
-    } finally {
-      button.disabled = false
-    }
-  })
-
   const tip = (title, text) => h('div', { class: 'help-item' }, h('strong', {}, title), h('p', {}, text))
 
   return h(
@@ -826,15 +779,11 @@ function editorHelp() {
       ),
       tip('2. Sačuvaj', 'Klikni „Sačuvaj”. Izmene se na pravom sajtu pojavljuju za oko 1–2 minuta.'),
       tip('Pogrešila sam?', '„Poništi” vraća sve na poslednje sačuvano stanje. Svaka sačuvana verzija sajta se čuva zauvek, pa se uvek može vratiti i starija.'),
-      tip('Odjava', 'Kada zatvoriš karticu pregledača, automatski si odjavljena. Na tuđem računaru uvek klikni „Odjavi se”.')
-    ),
-    panel(
-      'Promena lozinke',
-      `Lozinka za ulazak u administraciju. Bar ${config.minPasswordLength} znakova — najlakše je nekoliko reči.`,
-      h('label', { class: 'a-field' }, h('span', { class: 'a-label' }, 'Nova lozinka'), pass1),
-      h('label', { class: 'a-field' }, h('span', { class: 'a-label' }, 'Ponovi novu lozinku'), pass2),
-      button,
-      status
+      tip('Prijava', 'Ovaj telefon ostaje povezan sa sajtom, lozinka nije potrebna. Zato drži telefon zaključan.'),
+      tip(
+        'Aplikacija na telefonu',
+        'iPhone: u Safariju dodirni „Podeli” → „Dodaj na početni ekran”. Android: u Chromeu ⋮ → „Instaliraj aplikaciju” (ili „Dodaj na početni ekran”).'
+      )
     ),
     panel(
       'Važno jednom godišnje',
@@ -844,12 +793,12 @@ function editorHelp() {
         'Domen sajta se plaća godišnje. Kod firme gde je domen kupljen uključi automatsko produženje i proveri da kartica nije istekla. Ako domen istekne, sajt prestaje da radi.'
       ),
       tip(
-        'Zaboravljena lozinka',
-        'Na ekranu za prijavu klikni „Zaboravili ste lozinku?” i prati korake. Potreban je samo GitHub nalog salona.'
+        'Izgubljen ili nov telefon',
+        'Prijavi se na GitHub nalog salona (podaci su u koverti) → Settings → Developer settings → Fine-grained tokens i obriši ključ starog telefona. Na novom telefonu otvori administraciju i prati korake za novi ključ.'
       ),
       tip(
         'GitHub nalog',
-        'Sačuvaj lozinku i „recovery codes” za GitHub nalog salona na sigurnom mestu. Bez njih se nalog ne može povratiti.'
+        'Lozinka i „recovery codes” za GitHub nalog salona čuvaju se u koverti u salonu. Nalog ti treba samo za novi telefon.'
       )
     )
   )
@@ -861,8 +810,8 @@ function validate(content) {
   if (!content.salon.name.trim()) return 'Upiši naziv salona (deo „Početna”).'
   const unnamed = content.services.findIndex((s) => !s.name.trim())
   if (unnamed !== -1) return `Usluga broj ${unnamed + 1} nema naziv (deo „Cenovnik”).`
-  if (!phoneToIntl(content.booking.phone) && !phoneToIntl(content.contact.mobilni) && !phoneToIntl(content.contact.fiksni)) {
-    return 'Upiši bar jedan broj telefona (deo „Kontakt” ili „Rezervacije”).'
+  if (!phoneToIntl(content.contact.mobilni) && !phoneToIntl(content.contact.fiksni)) {
+    return 'Upiši bar jedan broj telefona (deo „Rezervacije”).'
   }
   const links = [
     ['Link za mapu', content.contact.mapUrl],
@@ -948,7 +897,7 @@ async function save() {
   } catch (error) {
     console.error(error)
     if (error.kind === 'auth') {
-      toast(`${error.message} Tvoje izmene nisu sačuvane.`, 'error', 12000)
+      toast(`${error.message} Tvoje izmene nisu sačuvane. Osveži stranicu da povežeš uređaj novim ključem.`, 'error', 12000)
     } else {
       toast(error.message || 'Čuvanje nije uspelo. Pokušaj ponovo.', 'error', 9000)
     }

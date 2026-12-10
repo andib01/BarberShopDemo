@@ -144,7 +144,6 @@ export const seed = {
     facebook: ''
   },
   booking: {
-    phone: '064 427 54 49',
     note: 'Pozovi nas i dogovorićemo termin koji ti odgovara.'
   }
 }

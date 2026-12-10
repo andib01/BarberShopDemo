@@ -4,8 +4,5 @@ export const config = {
   branch: 'main',
 
   contentPath: 'content.json',
-  keyPath: 'data/admin-key.json',
-  uploadDir: 'images/uploads',
-
-  minPasswordLength: 10
+  uploadDir: 'images/uploads'
 }

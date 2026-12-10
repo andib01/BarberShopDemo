@@ -72,7 +72,7 @@ function updateSchema(content) {
     description: content.salon.tagline,
     url: new URL('./', window.location.href).href,
     image: new URL(content.heroImage, window.location.href).href,
-    telephone: phoneToIntl(content.contact.mobilni) || undefined,
+    telephone: phoneToIntl(content.contact.mobilni) || phoneToIntl(content.contact.fiksni) || undefined,
     address: {
       '@type': 'PostalAddress',
       streetAddress: content.contact.address,

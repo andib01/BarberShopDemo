@@ -54,27 +54,27 @@
     {
       "id": "p1",
       "src": "images/gallery-1.webp",
-      "alt": "Šišanje kod frizera"
+      "alt": ""
     },
     {
       "id": "p2",
       "src": "images/gallery-2.webp",
-      "alt": "Detalj iz salona"
+      "alt": ""
     },
     {
       "id": "p3",
       "src": "images/gallery-3.webp",
-      "alt": "Uređivanje brade"
+      "alt": ""
     },
     {
       "id": "p4",
       "src": "images/gallery-4.webp",
-      "alt": "Brijački alat"
+      "alt": ""
     },
     {
       "id": "p5",
       "src": "images/gallery-5.webp",
-      "alt": "Frizerska stolica"
+      "alt": ""
     },
     {
       "id": "p10",
@@ -202,7 +202,6 @@
     "facebook": ""
   },
   "booking": {
-    "phone": "064 427 54 49",
     "note": "Pozovi nas i dogovorićemo termin koji ti odgovara."
   }
 }

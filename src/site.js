@@ -17,6 +17,10 @@ const icon = {
   chevronRight: `<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"><path d="M9 18l6-6-6-6"/></svg>`
 }
 
+function mainPhone(content) {
+  return String(content.contact.mobilni || '').trim() || String(content.contact.fiksni || '').trim()
+}
+
 function brandMark() {
   const mark = h('span', { class: 'brand-mark' })
   if (logoUrl) {
@@ -43,7 +47,7 @@ export function renderSite(content, { preview = false } = {}) {
     : content.salon.name || 'Muški frizerski salon'
   const description = document.querySelector('meta[name="description"]')
   if (description) {
-    description.content = `${content.salon.tagline} ${content.contact.address} · ${content.contact.mobilni}`
+    description.content = [content.salon.tagline, content.contact.address, mainPhone(content)].filter(Boolean).join(' · ')
   }
 
   const openBooking = () => openBookingModal()
@@ -141,12 +145,14 @@ function renderHero(content, openBooking) {
         'div',
         { class: 'hero-meta' },
         h('span', { class: 'hero-meta-item' }, h('span', { html: icon.pin }), content.contact.address),
-        h(
-          'a',
-          { class: 'hero-meta-item', href: `tel:${phoneToIntl(content.contact.mobilni)}` },
-          h('span', { html: icon.phone }),
-          content.contact.mobilni
-        )
+        mainPhone(content)
+          ? h(
+              'a',
+              { class: 'hero-meta-item', href: `tel:${phoneToIntl(mainPhone(content))}` },
+              h('span', { html: icon.phone }),
+              mainPhone(content)
+            )
+          : null
       )
     )
   )

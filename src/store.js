@@ -43,7 +43,6 @@ export function normalize(data) {
     })),
     social: { ...base.social, ...obj(d.social) },
     booking: {
-      phone: 'phone' in booking ? str(booking.phone) : base.booking.phone,
       note: 'note' in booking ? str(booking.note) : base.booking.note
     }
   }
